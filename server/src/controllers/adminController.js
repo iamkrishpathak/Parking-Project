@@ -2,7 +2,7 @@ const User = require('../models/User');
 const Space = require('../models/Space');
 const SpaceFile = require('../models/SpaceVerificationFile');
 const { isHostKycApproved, reviewReasonError, getEvidenceRequirements } = require('../utils/spaceVerification');
-const { getPrivateFilePath } = require('../utils/privateFileStorage');
+const { getPrivateFileStream } = require('../utils/privateFileStorage');
 const { toPublicSpace } = require('./spaceController').helpers;
 
 const getFilesForSpace = async (spaceId) => {
@@ -173,17 +173,20 @@ exports.streamParkingSpaceFile = async (req, res) => {
     const file = await SpaceFile.findOne({ _id: req.params.fileId, spaceId: req.params.spaceId }).select('+privateKey');
     if (!file) return res.status(404).json({ message: 'Verification evidence not found' });
     const category = file.purpose === 'space_photo' ? 'image' : 'document';
-    const filePath = getPrivateFilePath(category, file.privateKey);
-    if (!filePath) return res.status(404).json({ message: 'Verification evidence not found' });
+    const fileStream = await getPrivateFileStream(category, file.privateKey);
+    if (!fileStream) return res.status(404).json({ message: 'Verification evidence not found' });
     res.set({
       'Content-Type': file.mimeType,
       'Content-Disposition': `${file.mimeType === 'application/pdf' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(file.originalName)}"`,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
     });
-    return res.sendFile(filePath, (error) => {
-      if (error && !res.headersSent) res.status(404).json({ message: 'Verification evidence not found' });
+    fileStream.on('error', (error) => {
+      console.error('Admin evidence stream error:', error.message);
+      if (!res.headersSent) res.status(404).json({ message: 'Verification evidence not found' });
+      else res.end();
     });
+    fileStream.pipe(res);
   } catch (error) {
     console.error('Error streaming parking evidence:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve verification evidence' });

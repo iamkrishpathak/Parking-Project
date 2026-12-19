@@ -231,7 +231,9 @@ On API startup, the project runs server/scripts/createAdmin.js. If ADMIN_PASSWOR
 | EMAIL_FROM | Sender address shown to recipients. |
 | ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME | Optional admin bootstrap values. Keep the password secret. |
 | SPACE_VERIFICATION_REQUIREMENTS_JSON | Per-property evidence minimums and host guidance. |
-| PRIVATE_UPLOADS_DIR | Optional durable private file storage location; keep outside public/static directories. |
+| PRIVATE_FILE_STORAGE | Private upload backend: `mongo` (default, stores file bytes in MongoDB GridFS) or `local` (filesystem; use only with persistent storage). |
+| PRIVATE_FILES_BUCKET | Optional MongoDB GridFS bucket name; defaults to `parkbandhu_private_uploads`. |
+| PRIVATE_UPLOADS_DIR | Optional private filesystem path for `PRIVATE_FILE_STORAGE=local`; keep outside public/static directories and mount it on durable storage in production. |
 
 ### Client (client/.env)
 
@@ -319,7 +321,7 @@ The admin Parking Space Verification panel supports status and location/host sea
 
 Default evidence requirements are two space photos and one property-authorization document. SPACE_VERIFICATION_REQUIREMENTS_JSON can override requirements for private_driveway, residential_society, commercial_lot, office_lot, and other; missing configurations fall back to default and then built-in defaults. Photo minimums are 1–5 and authorization minimums are 1–3.
 
-Listing photos and authorization evidence are stored under server/private-uploads by default or PRIVATE_UPLOADS_DIR. The upload pipeline stores opaque filenames, checks file signatures and size, and streams private evidence only to the owner or an authenticated admin. Approved public listing photos use a separate endpoint that checks approved/published state. Space photo/evidence upload accepts the configured image/PDF types up to 8 MB per file; video upload is not enabled. Evidence is for manual review and does not by itself prove ownership.
+New KYC documents, listing photos, and authorization evidence are stored in the MongoDB GridFS bucket configured by PRIVATE_FILES_BUCKET (private by default). MongoDB GridFS stores file bytes in chunks in the same database as the app records, so files persist across Render restarts and deploys without making a public file URL. The backend validates file signatures, generates opaque filenames, and streams private evidence only after owner/admin authorization. Approved listing photos use a separate endpoint that checks that the listing is approved and published before streaming them. Space photo/evidence upload accepts the configured image/PDF types up to 8 MB per file; video upload is not enabled. Evidence is for manual review and does not by itself prove ownership. Existing local files are read as a migration fallback when present; files already removed from an ephemeral Render filesystem cannot be recovered from their MongoDB metadata and must be uploaded again.
 
 Hosts can add photos to an already approved listing using the listing-photo flow; they do not need to reopen the KYC or space-evidence review just to add those photos. The host's own listing photo endpoint is separate from private authorization evidence.
 
@@ -451,7 +453,7 @@ Before public launch:
 - [ ] Set production NODE_ENV, PORT, CLIENT_URL, and exact CORS_ORIGIN; use HTTPS and never use wildcard CORS for a credentialed public deployment.
 - [ ] Set unique strong JWT_SECRET, SMTP, database credentials, OAuth IDs, and an admin bootstrap password in the hosting provider's secret store.
 - [ ] Restrict MongoDB network access, use least-privilege credentials, enable automated backups, and test a restore.
-- [ ] Put private uploads on durable private storage outside the public web root; set PRIVATE_UPLOADS_DIR and confirm owner/admin access checks.
+- [ ] Keep PRIVATE_FILE_STORAGE=mongo (the default) or use a persistent private disk with PRIVATE_FILE_STORAGE=local; confirm owner/admin access checks and MongoDB backups.
 - [ ] Configure the deployed Google OAuth origin and restricted Maps key; set quotas and billing alerts.
 - [ ] Set a real SMTP sender/domain and verify account and reset email delivery.
 - [ ] Use a shared rate-limit store (for example Redis) before multiple API instances; the current throttle buckets are in process memory and do not coordinate across instances.

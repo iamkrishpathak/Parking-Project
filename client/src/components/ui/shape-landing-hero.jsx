@@ -81,7 +81,7 @@ function HeroGeometric({
   };
 
   return (
-    <div className="relative flex min-h-[72svh] w-full items-center justify-center overflow-hidden bg-white sm:min-h-screen">
+    <div className="relative flex min-h-[min(24rem,44svh)] w-full items-center justify-center overflow-hidden bg-white sm:min-h-screen">
       <div className="absolute inset-0 bg-gradient-to-br from-indigo-100/30 via-transparent to-blue-100/30 blur-3xl" />
 
       <div className="absolute inset-0 overflow-hidden">
@@ -131,7 +131,7 @@ function HeroGeometric({
         />
       </div>
 
-      <div className="relative z-10 container mx-auto flex h-full items-center justify-center px-4 py-16 sm:px-6 sm:py-20">
+      <div className="relative z-10 container mx-auto flex h-full items-center justify-center px-4 py-10 sm:px-6 sm:py-20">
         <div className="max-w-4xl mx-auto text-center">
           <motion.div
             custom={0}
@@ -139,7 +139,7 @@ function HeroGeometric({
             initial="hidden"
             animate="visible"
           >
-            <h1 className="mb-8 break-words text-4xl font-bold tracking-tight sm:mb-12 sm:text-6xl md:text-8xl lg:text-9xl">
+            <h1 className="mb-0 max-w-[13ch] break-words text-[clamp(2rem,8vw,3rem)] font-bold leading-[1.08] tracking-tight sm:mb-12 sm:max-w-none sm:text-6xl sm:leading-normal md:text-8xl lg:text-9xl">
               <span className="bg-clip-text text-transparent bg-gradient-to-b from-park-navy to-park-navy/80">
                 {title1}
               </span>

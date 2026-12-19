@@ -5,7 +5,7 @@ const path = require('path');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const { PASSWORD_POLICY_MESSAGE, validatePassword } = require('../utils/passwordPolicy');
-const { storePrivateFile, getPrivateFilePath } = require('../utils/privateFileStorage');
+const { storePrivateFile, getPrivateFileStream, deletePrivateFile } = require('../utils/privateFileStorage');
 const { 
   sendKYCSubmittedNotificationToAdmin,
   sendKYCApprovedEmail,
@@ -57,11 +57,19 @@ exports.streamKycDocument = async (req, res) => {
     const document = owner?.kycDocuments.find((item) => item.filename === filename);
     if (!document) return res.status(404).json({ message: 'KYC document not found' });
 
-    let documentPath = getPrivateFilePath('document', filename);
-    if (!documentPath || !fs.existsSync(documentPath)) {
-      // Legacy documents are served through this same owner/admin check, never through a public static mount.
-      documentPath = path.join(__dirname, '../../uploads', filename);
-      if (path.dirname(documentPath) !== path.resolve(__dirname, '../../uploads') || !fs.existsSync(documentPath)) {
+    let documentStream = await getPrivateFileStream('document', filename);
+    if (!documentStream) {
+      // Legacy files remain protected by the same owner/admin check and are never exposed as static assets.
+      const legacyRoot = path.resolve(__dirname, '../../uploads');
+      const legacyPath = path.resolve(legacyRoot, filename);
+      if (path.dirname(legacyPath) === legacyRoot) {
+        try {
+          await fs.promises.access(legacyPath);
+          documentStream = fs.createReadStream(legacyPath);
+        } catch (_error) {
+          return res.status(404).json({ message: 'KYC document not found' });
+        }
+      } else {
         return res.status(404).json({ message: 'KYC document not found' });
       }
     }
@@ -71,9 +79,12 @@ exports.streamKycDocument = async (req, res) => {
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
     });
-    return res.sendFile(documentPath, (error) => {
-      if (error && !res.headersSent) res.status(404).json({ message: 'KYC document not found' });
+    documentStream.on('error', (error) => {
+      console.error('KYC document stream error:', error.message);
+      if (!res.headersSent) res.status(404).json({ message: 'KYC document not found' });
+      else res.end();
     });
+    documentStream.pipe(res);
   } catch (error) {
     console.error('KYC document retrieval error:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve KYC document' });
@@ -445,7 +456,7 @@ exports.uploadKycFiles = (req, res, next) => {
 };
 
 exports.uploadKYC = async (req, res) => {
-  const savedPaths = [];
+  const savedFiles = [];
   try {
     const userId = req.user._id;
     const { files } = req;
@@ -460,10 +471,11 @@ exports.uploadKYC = async (req, res) => {
     const identityFile = files.identityProof[0];
     const addressFile = files.addressProof[0];
 
+    const existingUser = await User.findById(userId).select('kycDocuments');
     const privateIdentity = await storePrivateFile(identityFile.buffer, 'document', identityFile.originalname);
-    savedPaths.push(path.join(privateIdentity.directory, privateIdentity.privateKey));
+    savedFiles.push({ category: 'document', privateKey: privateIdentity.privateKey });
     const privateAddress = await storePrivateFile(addressFile.buffer, 'document', addressFile.originalname);
-    savedPaths.push(path.join(privateAddress.directory, privateAddress.privateKey));
+    savedFiles.push({ category: 'document', privateKey: privateAddress.privateKey });
     const kycDocuments = [
       {
         type: 'aadhar',
@@ -496,6 +508,12 @@ exports.uploadKYC = async (req, res) => {
       { new: true }
     );
 
+    await Promise.all((existingUser?.kycDocuments || []).map((document) => (
+      deletePrivateFile('document', document.filename).catch((deleteError) => {
+        console.error('Unable to remove replaced KYC file:', deleteError.message);
+      })
+    )));
+
     // Send email notification to admin
     try {
       await sendKYCSubmittedNotificationToAdmin(updatedUser.name, updatedUser.email, updatedUser.role);
@@ -510,7 +528,7 @@ exports.uploadKYC = async (req, res) => {
       user: sanitizeUser(updatedUser)
     });
   } catch (error) {
-    await Promise.all(savedPaths.map((filePath) => fs.promises.unlink(filePath).catch(() => {})));
+    await Promise.all(savedFiles.map(({ category, privateKey }) => deletePrivateFile(category, privateKey).catch(() => {})));
     console.error('Error in uploadKYC:', error);
     res.status(/invalid|unsupported/i.test(error.message) ? 400 : 500).json({
       success: false,

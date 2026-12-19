@@ -38,7 +38,7 @@ const Home = () => {
       />
 
       {/* Video Section */}
-      <section className="bg-white px-4 py-5 sm:py-8">
+      <section className="bg-white px-4 py-4 sm:py-8">
         <div className="max-w-6xl mx-auto w-full overflow-hidden rounded-2xl">
           <video 
             width="100%" 
@@ -57,7 +57,7 @@ const Home = () => {
 
       {/* Hero with Search */}
       <section className="bg-gradient-to-br from-white via-blue-50 to-white relative overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 md:py-12">
           <div className="grid items-center gap-8 md:gap-12 lg:grid-cols-2">
             {/* Left Side - Content */}
             <div className="space-y-6 text-center sm:space-y-8 lg:text-left">
@@ -66,7 +66,7 @@ const Home = () => {
                   Bharat Ka Apna Parking App
                 </p>
                 <h1
-                  className="text-4xl font-black leading-tight text-park-navy sm:text-5xl md:text-6xl lg:text-7xl"
+                  className="text-3xl font-black leading-tight text-park-navy sm:text-5xl md:text-6xl lg:text-7xl"
                   style={{
                     letterSpacing: '0.01em',
                     fontFamily: 'Inter, Segoe UI, Arial, sans-serif',
@@ -82,27 +82,27 @@ const Home = () => {
               </div>
 
               {/* Key Benefits */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 pt-4">
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2 sm:gap-4 sm:pt-4 lg:justify-start">
                 {/* <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm">
                   <svg className="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
                   <span className="text-sm font-semibold text-yellow-300"></span>
                 </div> */}
-                <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm border border-park-blue/30">
+                <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm border border-park-blue/30 sm:px-4 sm:py-2">
                   <svg className="w-5 h-5 text-park-blue" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
                     <path fillRule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clipRule="evenodd" />
                   </svg>
                   <span className="text-sm font-semibold text-park-blue">Best price guarantee</span>
                 </div>
-                <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm border border-park-blue/30">
+                <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm border border-park-blue/30 sm:px-4 sm:py-2">
                   <svg className="w-5 h-5 text-park-blue" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                   </svg>
                   <span className="text-sm font-semibold text-park-blue">Trusted by drivers</span>
                 </div>
-                <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm border border-park-blue/30">
+                <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm border border-park-blue/30 sm:px-4 sm:py-2">
                   <svg className="w-5 h-5 text-park-blue" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                   </svg>
@@ -194,9 +194,9 @@ const Home = () => {
       </section>
 
     {/* Stats Section */}
-    <section className="bg-blue-50 py-12 border-y border-blue-200">
+    <section className="bg-blue-50 py-8 border-y border-blue-200 sm:py-12">
       <div className="max-w-6xl mx-auto px-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
           {[
             { 
               label: 'Active Drivers', 
@@ -237,8 +237,8 @@ const Home = () => {
             },
           ].map((stat) => (
             <div key={stat.label} className="text-center">
-              <div className="flex justify-center mb-3">{stat.icon}</div>
-              <p className="text-2xl font-black text-park-navy mb-1">{stat.value}</p>
+              <div className="flex justify-center mb-2 sm:mb-3">{stat.icon}</div>
+              <p className="text-xl sm:text-2xl font-black text-park-navy mb-1">{stat.value}</p>
               <p className="text-sm text-slate-600 font-medium">{stat.label}</p>
             </div>
           ))}
@@ -247,18 +247,18 @@ const Home = () => {
     </section>
 
     {/* Features */}
-    <section className="bg-white max-w-full px-4 py-20">
+    <section className="bg-white max-w-full px-4 py-12 sm:py-20">
     <div className="max-w-6xl mx-auto">
-      <div className="text-center mb-12">
+      <div className="text-center mb-8 sm:mb-12">
         <p className="text-xs font-semibold text-park-blue uppercase tracking-[0.3em] mb-2">
           Why Parkbandhu
         </p>
-        <h2 className="text-4xl md:text-5xl font-black text-park-navy mt-2">Built for Movement</h2>
-        <p className="text-lg text-slate-600 mt-4 max-w-2xl mx-auto">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-park-navy mt-2">Built for Movement</h2>
+        <p className="text-base sm:text-lg text-slate-600 mt-4 max-w-2xl mx-auto">
           Experience the future of parking with real-time availability, secure payments, and seamless booking.
         </p>
       </div>
-      <div className="grid md:grid-cols-3 gap-8">
+      <div className="grid gap-4 sm:gap-8 md:grid-cols-3">
         {[
           {
             icon: (
@@ -290,10 +290,10 @@ const Home = () => {
         ].map((feature) => (
           <div
             key={feature.title}
-            className="bg-white rounded-3xl p-8 border border-blue-200 shadow-sm hover:shadow-xl hover:shadow-blue-200 hover:-translate-y-2 transition-all duration-300"
+            className="bg-white rounded-3xl p-5 sm:p-8 border border-blue-200 shadow-sm hover:shadow-xl hover:shadow-blue-200 hover:-translate-y-2 transition-all duration-300"
           >
             <div className="mb-4">{feature.icon}</div>
-            <h3 className="text-2xl font-bold text-park-navy mb-3">{feature.title}</h3>
+            <h3 className="text-xl sm:text-2xl font-bold text-park-navy mb-3">{feature.title}</h3>
             <p className="text-slate-600 leading-relaxed">{feature.desc}</p>
           </div>
         ))}
@@ -302,18 +302,18 @@ const Home = () => {
     </section>
 
     {/* How it Works */}
-    <section className="bg-gradient-to-br from-white via-blue-50 to-white py-20">
+    <section className="bg-gradient-to-br from-white via-blue-50 to-white py-12 sm:py-20">
       <div className="max-w-6xl mx-auto px-4">
-        <div className="text-center mb-16">
+        <div className="text-center mb-10 sm:mb-16">
           <p className="text-xs font-semibold text-park-blue uppercase tracking-[0.3em] mb-2">
             How it works
           </p>
-          <h2 className="text-4xl md:text-5xl font-black text-park-navy mt-2">Search to park in minutes</h2>
-          <p className="text-lg text-slate-600 mt-4 max-w-2xl mx-auto">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-park-navy mt-2">Search to park in minutes</h2>
+          <p className="text-base sm:text-lg text-slate-600 mt-4 max-w-2xl mx-auto">
             Three simple steps to find and book your perfect parking spot
           </p>
         </div>
-        <div className="grid md:grid-cols-3 gap-8 relative">
+        <div className="grid gap-6 sm:gap-8 md:grid-cols-3 relative">
           {[
             { 
               step: '01', 
@@ -350,12 +350,12 @@ const Home = () => {
             },
           ].map((item, index) => (
             <div key={item.step} className="relative">
-              <div className={`bg-gradient-to-br ${item.color} rounded-full w-16 h-16 flex items-center justify-center text-white text-xl font-black mb-6 mx-auto relative z-10 shadow-lg`}>
+              <div className={`bg-gradient-to-br ${item.color} rounded-full w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center text-white text-xl font-black mb-4 sm:mb-6 mx-auto relative z-10 shadow-lg`}>
                 {item.step}
               </div>
-              <div className="bg-white rounded-3xl p-8 border border-blue-200 shadow-lg hover:shadow-2xl transition-all duration-300 text-center">
+              <div className="bg-white rounded-3xl p-5 sm:p-8 border border-blue-200 shadow-lg hover:shadow-2xl transition-all duration-300 text-center">
                 <div className="flex justify-center mb-4">{item.icon}</div>
-                <h3 className="text-2xl font-bold text-park-navy mb-3">{item.title}</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-park-navy mb-3">{item.title}</h3>
                 <p className="text-slate-600 leading-relaxed">{item.desc}</p>
               </div>
             </div>
@@ -365,24 +365,24 @@ const Home = () => {
     </section>
 
     {/* CTA Section */}
-    <section className="bg-gradient-to-br from-white via-blue-50 to-white text-park-navy py-20">
-      <div className="max-w-4xl mx-auto px-4 text-center space-y-8">
-        <h2 className="text-4xl md:text-5xl font-black leading-tight">
+    <section className="bg-gradient-to-br from-white via-blue-50 to-white text-park-navy py-12 sm:py-20">
+      <div className="max-w-4xl mx-auto px-4 text-center space-y-6 sm:space-y-8">
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black leading-tight">
           Ready to find your perfect parking spot?
         </h2>
-        <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+        <p className="text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto">
           Join drivers who trust <span className="font-black text-park-blue tracking-wider">PARKBANDHU</span> for stress-free parking. Start searching now or list your space to earn extra income.
         </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center pt-2 sm:pt-4">
           <Link
             to="/driver"
-            className="px-8 py-4 rounded-full bg-park-blue text-white font-bold text-lg shadow-xl hover:bg-indigo-600 transition hover:-translate-y-1"
+            className="min-h-12 px-6 py-3 sm:px-8 sm:py-4 rounded-full bg-park-blue text-white font-bold sm:text-lg shadow-xl hover:bg-indigo-600 transition hover:-translate-y-1"
           >
             Find Parking Now
           </Link>
           <Link
             to="/host"
-            className="px-8 py-4 rounded-full border-2 border-park-blue text-park-blue font-bold text-lg hover:bg-blue-50 transition hover:-translate-y-1"
+            className="min-h-12 px-6 py-3 sm:px-8 sm:py-4 rounded-full border-2 border-park-blue text-park-blue font-bold sm:text-lg hover:bg-blue-50 transition hover:-translate-y-1"
           >
             List Your Space
           </Link>
@@ -391,18 +391,18 @@ const Home = () => {
     </section>
 
     {/* Footer */}
-    <footer className="bg-blue-50 text-park-navy py-8 border-t border-blue-200">
+    <footer className="bg-blue-50 text-park-navy py-6 sm:py-8 border-t border-blue-200">
       <div className="max-w-6xl mx-auto px-4 flex flex-col md:flex-row justify-between gap-4 text-sm">
         <p>© {new Date().getFullYear()} <span className="text-park-blue font-bold">ParkBandhu</span> All rights reserved.</p>
-        <div className="flex gap-4">
-          <Link to="/login" className="hover:text-park-blue">
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/login" className="py-1 hover:text-park-blue">
             Login
           </Link>
-          <Link to="/register" className="hover:text-park-blue">
+          <Link to="/register" className="py-1 hover:text-park-blue">
             Register
           </Link>
           <a
-            className="hover:text-park-blue"
+            className="py-1 hover:text-park-blue"
             href="https://mail.google.com/mail/?view=cm&to=parkbandhu@gmail.com&su=Contact%20related%20to%20:%20[Your%20Query]"
             target="_blank"
             rel="noopener noreferrer"

@@ -1,5 +1,3 @@
-const fs = require('fs');
-const path = require('path');
 const Space = require('../models/Space');
 const SpaceFile = require('../models/SpaceVerificationFile');
 const Booking = require('../models/Booking');
@@ -10,7 +8,7 @@ const {
   publicListingFilter,
   getEvidenceRequirements,
 } = require('../utils/spaceVerification');
-const { storePrivateFile, getPrivateFilePath } = require('../utils/privateFileStorage');
+const { storePrivateFile, getPrivateFileStream, deletePrivateFile } = require('../utils/privateFileStorage');
 
 const VEHICLE_TYPES = ['bike', 'car', 'suv'];
 const PROPERTY_TYPES = ['private_driveway', 'residential_society', 'commercial_lot', 'office_lot', 'other'];
@@ -240,7 +238,7 @@ const getEvidenceSummary = async (spaceId) => {
 };
 
 exports.uploadListingPhotos = async (req, res) => {
-  const newlySavedPaths = [];
+  const newlySavedFiles = [];
   try {
     const space = await findOwnedSpace(req, res);
     if (!space) return;
@@ -259,7 +257,7 @@ exports.uploadListingPhotos = async (req, res) => {
     const records = [];
     for (const file of photoFiles) {
       const saved = await storePrivateFile(file.buffer, 'image', file.originalname);
-      newlySavedPaths.push(path.join(saved.directory, saved.privateKey));
+      newlySavedFiles.push({ category: 'image', privateKey: saved.privateKey });
       records.push({ spaceId: space._id, ownerId: space.hostId, purpose: 'listing_photo', ...saved });
     }
     const created = await SpaceFile.insertMany(records);
@@ -276,7 +274,7 @@ exports.uploadListingPhotos = async (req, res) => {
       })),
     });
   } catch (error) {
-    await Promise.all(newlySavedPaths.map((filePath) => fs.promises.unlink(filePath).catch(() => {})));
+    await Promise.all(newlySavedFiles.map(({ category, privateKey }) => deletePrivateFile(category, privateKey).catch(() => {})));
     const clientMessage = /invalid|unsupported/i.test(error.message) ? error.message : 'Unable to upload listing photos';
     console.error('Listing photo upload error:', error.message);
     return res.status(400).json({ message: clientMessage });
@@ -284,7 +282,7 @@ exports.uploadListingPhotos = async (req, res) => {
 };
 
 exports.uploadSpaceFiles = async (req, res) => {
-  const newlySavedPaths = [];
+  const newlySavedFiles = [];
   try {
     const space = await findOwnedSpace(req, res);
     if (!space) return;
@@ -306,18 +304,18 @@ exports.uploadSpaceFiles = async (req, res) => {
     const records = [];
     for (const file of photoFiles) {
       const saved = await storePrivateFile(file.buffer, 'image', file.originalname);
-      newlySavedPaths.push(path.join(saved.directory, saved.privateKey));
+      newlySavedFiles.push({ category: 'image', privateKey: saved.privateKey });
       records.push({ spaceId: space._id, ownerId: space.hostId, purpose: 'space_photo', ...saved });
     }
     for (const file of authorizationFiles) {
       const saved = await storePrivateFile(file.buffer, 'document', file.originalname);
-      newlySavedPaths.push(path.join(saved.directory, saved.privateKey));
+      newlySavedFiles.push({ category: 'document', privateKey: saved.privateKey });
       records.push({ spaceId: space._id, ownerId: space.hostId, purpose: 'property_authorization', ...saved });
     }
     const created = await SpaceFile.insertMany(records);
     return res.status(201).json({ files: created.map(({ _id, purpose, originalName, mimeType, size, createdAt }) => ({ _id, purpose, originalName, mimeType, size, uploadedAt: createdAt })) });
   } catch (error) {
-    await Promise.all(newlySavedPaths.map((filePath) => fs.promises.unlink(filePath).catch(() => {})));
+    await Promise.all(newlySavedFiles.map(({ category, privateKey }) => deletePrivateFile(category, privateKey).catch(() => {})));
     const clientMessage = /invalid|unsupported/i.test(error.message) ? error.message : 'Unable to store the uploaded files';
     console.error('Space file upload error:', error.message);
     return res.status(400).json({ message: clientMessage });
@@ -421,17 +419,20 @@ exports.streamSpaceEvidence = async (req, res) => {
     const file = await SpaceFile.findOne({ _id: req.params.fileId, spaceId: space._id }).select('+privateKey');
     if (!file) return res.status(404).json({ message: 'Evidence file not found' });
     const category = isSpaceImagePurpose(file.purpose) ? 'image' : 'document';
-    const filePath = getPrivateFilePath(category, file.privateKey);
-    if (!filePath) return res.status(404).json({ message: 'Evidence file not found' });
+    const fileStream = await getPrivateFileStream(category, file.privateKey);
+    if (!fileStream) return res.status(404).json({ message: 'Evidence file not found' });
     res.set({
       'Content-Type': file.mimeType,
       'Content-Disposition': `${file.mimeType === 'application/pdf' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(file.originalName)}"`,
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
     });
-    return res.sendFile(filePath, (error) => {
-      if (error && !res.headersSent) res.status(404).json({ message: 'Evidence file not found' });
+    fileStream.on('error', (error) => {
+      console.error('Host evidence stream error:', error.message);
+      if (!res.headersSent) res.status(404).json({ message: 'Evidence file not found' });
+      else res.end();
     });
+    fileStream.pipe(res);
   } catch (error) {
     console.error('Stream space evidence error:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve evidence file' });
@@ -462,9 +463,8 @@ exports.deleteSpaceEvidence = async (req, res) => {
     const file = await SpaceFile.findOne({ _id: req.params.fileId, spaceId: space._id }).select('+privateKey');
     if (!file) return res.status(404).json({ message: 'Evidence file not found' });
     const category = isSpaceImagePurpose(file.purpose) ? 'image' : 'document';
-    const filePath = getPrivateFilePath(category, file.privateKey);
     await file.deleteOne();
-    if (filePath) await fs.promises.unlink(filePath).catch(() => {});
+    await deletePrivateFile(category, file.privateKey);
     return res.status(204).end();
   } catch (error) {
     console.error('Delete space evidence error:', error.message);
@@ -478,10 +478,15 @@ exports.streamPublicSpacePhoto = async (req, res) => {
     if (!space || !isListingPublic(space)) return res.status(404).json({ message: 'Photo not found' });
     const file = await SpaceFile.findOne({ _id: req.params.fileId, spaceId: space._id, purpose: { $in: ['space_photo', 'listing_photo'] } }).select('+privateKey');
     if (!file) return res.status(404).json({ message: 'Photo not found' });
-    const filePath = getPrivateFilePath('image', file.privateKey);
-    if (!filePath) return res.status(404).json({ message: 'Photo not found' });
+    const fileStream = await getPrivateFileStream('image', file.privateKey);
+    if (!fileStream) return res.status(404).json({ message: 'Photo not found' });
     res.set({ 'Content-Type': file.mimeType, 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400' });
-    return res.sendFile(filePath);
+    fileStream.on('error', (error) => {
+      console.error('Public listing photo stream error:', error.message);
+      if (!res.headersSent) res.status(404).json({ message: 'Photo not found' });
+      else res.end();
+    });
+    fileStream.pipe(res);
   } catch (error) {
     console.error('Serve listing photo error:', error.message);
     return res.status(404).json({ message: 'Photo not found' });
