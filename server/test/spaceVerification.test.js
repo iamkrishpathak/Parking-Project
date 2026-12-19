@@ -51,7 +51,11 @@ test('a host must have approved KYC and a listing must be approved and published
   assert.equal(isListingPublic({ verificationStatus: 'approved', isPublished: true }), true);
   assert.equal(isListingPublic({ verificationStatus: 'approved', isPublished: false }), false);
   assert.equal(isListingPublic({ verificationStatus: 'pending', isPublished: true }), false);
-  assert.deepEqual(publicListingFilter(), { verificationStatus: 'approved', isPublished: true });
+  assert.deepEqual(publicListingFilter(), {
+    verificationStatus: 'approved',
+    isPublished: true,
+    isArchived: { $ne: true },
+  });
 });
 
 test('only draft, rejected, or changes-requested listings can be edited', () => {
@@ -210,7 +214,9 @@ test('public search always filters to approved and published listings', async ()
 test('booking rejects a listing that is not approved and published', async () => {
   mockMethod(Space, 'findById', async () => ({ verificationStatus: 'pending', isPublished: false }));
   const res = mockResponse();
-  await bookingController.createBooking({ body: { spaceId: 'space-3', startTime: '2030-06-01T10:00:00.000Z', endTime: '2030-06-01T11:00:00.000Z' } }, res);
+  const startTime = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const endTime = new Date(Date.parse(startTime) + 60 * 60 * 1000).toISOString();
+  await bookingController.createBooking({ body: { spaceId: '507f1f77bcf86cd799439011', startTime, endTime } }, res);
   assert.equal(res.statusCode, 404);
 });
 
