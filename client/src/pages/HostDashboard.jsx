@@ -128,21 +128,14 @@ const HostDashboard = () => {
   const fetchBookings = async () => {
     setBookingsLoading(true);
     try {
-      console.log('Fetching host bookings...');
       const { data } = await api.get('/api/bookings/host');
-      console.log('Response data:', data);
       if (!Array.isArray(data)) {
-        console.error('Invalid bookings response - expected array, got:', typeof data, data);
         setBookingsError('The server returned an unexpected bookings response.');
         return;
       }
-      console.log('Fetched bookings:', data);
       setBookings(data);
       setBookingsError('');
     } catch (error) {
-      console.error('Error fetching bookings - full error:', error);
-      console.error('Error response:', error.response?.data);
-      console.error('Error status:', error.response?.status);
       setBookingsError(`Could not load bookings: ${error.response?.data?.message || error.message}`);
     } finally {
       setBookingsLoading(false);

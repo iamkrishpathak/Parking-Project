@@ -1,0 +1,17 @@
+{
+  "name": "ParkBandhu",
+  "short_name": "ParkBandhu",
+  "description": "Find verified parking spaces near your destination.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#38bdf8",
+  "icons": [
+    {
+      "src": "/Media/ParkBandhu_Favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,18 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
 import { API_BASE_URL } from '../api/client';
+import { getStoredToken, getStoredUser, setStoredToken, setStoredUser } from '../utils/authStorage';
 
 const AuthContext = createContext(null);
 
-const USER_KEY = 'parksetu_user';
-const TOKEN_KEY = 'parksetu_token';
-
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const cached = localStorage.getItem(USER_KEY);
-    return cached ? JSON.parse(cached) : null;
-  });
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState(getStoredUser);
+  const [token, setToken] = useState(getStoredToken);
   const [socket, setSocket] = useState(null);
 
   const markEmailVerified = useCallback(() => {
@@ -20,19 +15,11 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(USER_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(USER_KEY);
-    }
+    setStoredUser(user);
   }, [user]);
 
   useEffect(() => {
-    if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
-    } else {
-      localStorage.removeItem(TOKEN_KEY);
-    }
+    setStoredToken(token);
   }, [token]);
 
   // create socket connection when user logs in
@@ -71,9 +58,9 @@ export const AuthProvider = ({ children }) => {
       user,
       token,
       isAuthenticated: Boolean(user && token),
-      isHost: user?.role === 'host',
-      isDriver: user?.role === 'driver',
-      isAdmin: user?.role === 'admin',
+      isHost: Boolean(user && token && user.role === 'host'),
+      isDriver: Boolean(user && token && user.role === 'driver'),
+      isAdmin: Boolean(user && token && user.role === 'admin'),
       socket,
       login,
       updateUser,

@@ -24,6 +24,13 @@ export const locationData = {
           { name: 'Sector 18', lat: 28.5675, lng: 77.3211 },
         ],
       },
+      'Gurgaon': {
+        places: [
+          { name: 'Cyber City', lat: 28.4949, lng: 77.0895 },
+          { name: 'MG Road', lat: 28.4796, lng: 77.0805 },
+          { name: 'Golf Course Road', lat: 28.4595, lng: 77.0725 },
+        ],
+      },
       'Ghaziabad': {
         places: [
           { name: 'Ghaziabad City Center', lat: 28.6692, lng: 77.4538 },

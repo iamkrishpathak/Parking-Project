@@ -75,7 +75,6 @@ const DriverProfile = () => {
       return;
     }
     if (!user) {
-      console.warn('User not loaded yet, deferring bookings fetch');
       return;
     }
     fetchBookings();
@@ -111,21 +110,14 @@ const DriverProfile = () => {
     setBookingsLoading(true);
     setBookingsError('');
     try {
-      console.log('Fetching driver bookings...');
       const { data } = await api.get('/api/bookings/driver');
-      console.log('Response data:', data);
       if (!Array.isArray(data)) {
-        console.error('Invalid response format: Expected an array, got:', typeof data, data);
         setBookingsError('Unable to load bookings: the server returned an unexpected response.');
         return;
       }
-      console.log('Fetched driver bookings:', data);
       setBookings(data);
       setMessage('');
     } catch (error) {
-      console.error('Error fetching bookings - full error:', error);
-      console.error('Error response:', error.response?.data);
-      console.error('Error status:', error.response?.status);
       const errorMsg = error.response?.data?.message || error.message || 'Unable to fetch bookings';
       setBookingsError(`Unable to load bookings: ${errorMsg}`);
     } finally {
@@ -180,7 +172,6 @@ const DriverProfile = () => {
     const active = bookings.filter(
       (booking) => new Date(booking.endTime) > now && new Date(booking.startTime) <= now
     );
-    console.log('Active bookings count:', active.length, 'Total bookings:', bookings.length);
     return active;
   };
 

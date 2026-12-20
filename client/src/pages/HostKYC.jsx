@@ -41,21 +41,7 @@ const HostKYC = () => {
       formData.append('identityProof', identityProof);
       formData.append('addressProof', addressProof);
 
-      // Get token from localStorage
-      const token = localStorage.getItem('parksetu_token');
-      
-      if (!token) {
-        setError('Session expired. Please login again.');
-        setIsSubmitting(false);
-        return;
-      }
-
-      const response = await api.post('/api/auth/kyc-upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          'Authorization': `Bearer ${token}`
-        },
-      });
+      const response = await api.post('/api/auth/kyc-upload', formData);
 
       if (response.data.success || response.status === 200) {
         // Set deadline to 24 hours from now
@@ -70,7 +56,6 @@ const HostKYC = () => {
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.message || 'Upload failed. Please try again.';
       setError(errorMsg);
-      console.error('KYC upload error:', err);
     } finally {
       setIsSubmitting(false);
     }

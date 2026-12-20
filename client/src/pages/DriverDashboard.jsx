@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -41,6 +41,14 @@ const formatDateTime = (value) => {
 
 const formatPrice = (value) => Number(value || 0).toLocaleString('en-IN');
 
+const getMinDateTime = () => {
+  const nextMinute = new Date();
+  nextMinute.setSeconds(0, 0);
+  nextMinute.setMinutes(nextMinute.getMinutes() + 1);
+  const offset = nextMinute.getTimezoneOffset();
+  return new Date(nextMinute.getTime() - offset * 60_000).toISOString().slice(0, 16);
+};
+
 const getCoordinates = (space) => {
   const coordinates = space?.location?.coordinates;
   if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
@@ -59,6 +67,7 @@ const getDirectionsUrl = (space) => {
 
 const DriverDashboard = () => {
   const { user, isDriver, socket } = useAuth();
+  const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [locationForm, setLocationForm] = useState({ state: '', city: '', place: '' });
   const [spaces, setSpaces] = useState([]);
@@ -89,9 +98,21 @@ const DriverDashboard = () => {
       setNotice({ type: 'error', text: 'Choose both a start time and an end time, or clear both fields.' });
       return;
     }
-    if (query.startTime && new Date(query.endTime) <= new Date(query.startTime)) {
-      setNotice({ type: 'error', text: 'The end time must be after the start time.' });
-      return;
+    if (query.startTime) {
+      const start = new Date(query.startTime);
+      const end = new Date(query.endTime);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        setNotice({ type: 'error', text: 'Choose valid parking start and end times.' });
+        return;
+      }
+      if (start.getTime() < Date.now()) {
+        setNotice({ type: 'error', text: 'The start time must be in the future.' });
+        return;
+      }
+      if (end <= start) {
+        setNotice({ type: 'error', text: 'The end time must be after the start time.' });
+        return;
+      }
     }
 
     setFilters(query);
@@ -100,8 +121,8 @@ const DriverDashboard = () => {
     try {
       const params = new URLSearchParams({ lat: query.lat, lng: query.lng });
       if (query.startTime && query.endTime) {
-        params.set('startTime', query.startTime);
-        params.set('endTime', query.endTime);
+        params.set('startTime', new Date(query.startTime).toISOString());
+        params.set('endTime', new Date(query.endTime).toISOString());
       }
       const { data } = await api.get(`/api/spaces/search?${params.toString()}`);
       setSpaces(Array.isArray(data) ? data : []);
@@ -131,11 +152,27 @@ const DriverDashboard = () => {
 
   useEffect(() => {
     if (!isDriver) return;
-    fetchSpaces(DEFAULT_FILTERS);
+    const requestedLat = searchParams.get('lat');
+    const requestedLng = searchParams.get('lng');
+    const hasSearch = requestedLat && requestedLng;
+    const initialFilters = hasSearch ? {
+      lat: requestedLat,
+      lng: requestedLng,
+      startTime: searchParams.get('startTime') || '',
+      endTime: searchParams.get('endTime') || '',
+    } : DEFAULT_FILTERS;
+    if (hasSearch) {
+      setLocationForm({
+        state: searchParams.get('state') || '',
+        city: searchParams.get('city') || '',
+        place: searchParams.get('place') || '',
+      });
+    }
+    fetchSpaces(initialFilters);
     fetchBookings();
     // Load the initial dashboard once the driver role is available.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDriver]);
+  }, [isDriver, searchParams]);
 
   useEffect(() => {
     if (!socket || !isDriver || !user) return;
@@ -387,10 +424,10 @@ const DriverDashboard = () => {
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">From (optional)
-              <input type="datetime-local" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} className={fieldClassName} />
+              <input type="datetime-local" min={getMinDateTime()} value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} className={fieldClassName} />
             </label>
             <label className="text-xs font-bold text-slate-600">Until (optional)
-              <input type="datetime-local" value={filters.endTime} onChange={(event) => setFilters((current) => ({ ...current, endTime: event.target.value }))} className={fieldClassName} />
+              <input type="datetime-local" min={filters.startTime || getMinDateTime()} value={filters.endTime} onChange={(event) => setFilters((current) => ({ ...current, endTime: event.target.value }))} className={fieldClassName} />
             </label>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-blue-50 pt-5">

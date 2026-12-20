@@ -11,10 +11,21 @@ const Login = () => {
   const requestedRole = ['host', 'driver'].includes(searchParams.get('role'))
     ? searchParams.get('role')
     : null;
-  const [form, setForm] = useState({ username: '', email: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  const safeReturnTo = (() => {
+    const candidate = searchParams.get('returnTo');
+    if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//')) return null;
+    try {
+      const url = new URL(candidate, window.location.origin);
+      return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : null;
+    } catch {
+      return null;
+    }
+  })();
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -29,10 +40,12 @@ const Login = () => {
 
     login(data);
     if (data.user?.emailVerified === false && accountRole !== 'admin') {
-      navigate('/verify-email');
+      navigate(`/verify-email${safeReturnTo ? `?returnTo=${encodeURIComponent(safeReturnTo)}` : ''}`);
       return;
     }
-    if (accountRole === 'admin') {
+    if (safeReturnTo) {
+      navigate(safeReturnTo);
+    } else if (accountRole === 'admin') {
       navigate('/admin');
     } else if (accountRole === 'host') {
       navigate('/host');
@@ -49,9 +62,6 @@ const Login = () => {
       const { data } = await api.post('/api/auth/login', { email: form.email, password: form.password, role: requestedRole || undefined });
       completeLogin(data);
     } catch (err) {
-      console.error('Login error:', err);
-      console.error('Error response:', err.response?.data);
-      console.error('Error status:', err.response?.status);
       setError(err.response?.data?.message || 'Unable to login');
     } finally {
       setLoading(false);
@@ -82,22 +92,12 @@ const Login = () => {
           </div>
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Username/Name</label>
+              <label htmlFor="login-email" className="mb-1 block text-sm font-semibold text-slate-600">Email</label>
               <input
-                type="text"
-                name="username"
-                value={form.username}
-                onChange={handleChange}
-                className="w-full border border-blue-100 rounded-2xl px-4 py-3"
-                required
-                placeholder="Enter your name or username"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Email</label>
-              <input
+                id="login-email"
                 type="email"
                 name="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={handleChange}
                 className="w-full border border-blue-100 rounded-2xl px-4 py-3"
@@ -105,11 +105,13 @@ const Login = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Password</label>
+              <label htmlFor="login-password" className="mb-1 block text-sm font-semibold text-slate-600">Password</label>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
+                  autoComplete="current-password"
                   value={form.password}
                   onChange={handleChange}
                   className="w-full border border-blue-100 rounded-2xl px-4 py-3 pr-10"
@@ -118,6 +120,9 @@ const Login = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  title={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
                 >
                   {showPassword ? (
@@ -133,12 +138,12 @@ const Login = () => {
                 </button>
               </div>
               <div className="mt-2 text-right">
-                <Link to="/forgot-password" className="text-sm font-semibold text-park-blue hover:underline">
+                <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-semibold text-park-blue hover:underline">
                   Forgot password?
                 </Link>
               </div>
             </div>
-            {error && <p className="text-sm text-rose-500">{error}</p>}
+            {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
             <button
               type="submit"
               disabled={loading}
@@ -162,7 +167,7 @@ const Login = () => {
         </div>
         <div className="hidden md:flex flex-col justify-center space-y-4">
           <div className="bg-white border border-blue-100 rounded-3xl p-6 shadow-lg">
-            <p className="text-sm uppercase font-semibold text-park-blue">Why drivers ❤️ ParkBandhu!</p>
+            <p className="text-sm uppercase font-semibold text-park-blue">{requestedRole === 'host' ? 'Why hosts choose ParkBandhu' : 'Why drivers choose ParkBandhu'}</p>
             <h3 className="text-2xl font-black text-park-navy mt-2">Tap, Park, Relax</h3>
             <p className="text-slate-500 mt-3">
               We pair verified hosts with drivers in real time. Cashless, queue-less, stress-less parking experiences across crowded cities.

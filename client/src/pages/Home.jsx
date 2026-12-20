@@ -12,9 +12,12 @@ const Home = () => {
     startTime: '',
     endTime: '',
   });
+  const [searchError, setSearchError] = useState('');
 
   const getCurrentDateTime = () => {
     const now = new Date();
+    now.setSeconds(0, 0);
+    now.setMinutes(now.getMinutes() + 1);
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
@@ -25,7 +28,37 @@ const Home = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate('/driver');
+    const place = getPlaces(searchForm.state, searchForm.city)
+      .find((item) => item.name === searchForm.place);
+    const start = new Date(searchForm.startTime);
+    const end = new Date(searchForm.endTime);
+    if (!place) {
+      setSearchError('Choose a region, city, and area before searching.');
+      return;
+    }
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      setSearchError('Choose a start and end time for your parking search.');
+      return;
+    }
+    if (start.getTime() < Date.now()) {
+      setSearchError('The start time must be in the future.');
+      return;
+    }
+    if (end <= start) {
+      setSearchError('The end time must be after the start time.');
+      return;
+    }
+    setSearchError('');
+    const params = new URLSearchParams({
+      lat: String(place.lat),
+      lng: String(place.lng),
+      state: searchForm.state,
+      city: searchForm.city,
+      place: searchForm.place,
+      startTime: searchForm.startTime,
+      endTime: searchForm.endTime,
+    });
+    navigate(`/parking-search?${params.toString()}`);
   };
 
   return (
@@ -37,24 +70,6 @@ const Home = () => {
         title2="Parking Experience" 
       />
 
-      {/* Video Section */}
-      <section className="bg-white px-4 py-4 sm:py-8">
-        <div className="max-w-6xl mx-auto w-full overflow-hidden rounded-2xl">
-          <video 
-            width="100%" 
-            height="auto" 
-            autoPlay 
-            muted 
-            loop
-            className="rounded-2xl shadow-2xl border border-park-blue/30 w-full h-auto"
-            style={{ maxHeight: '600px', objectFit: 'cover', display: 'block' }}
-          >
-            <source src="/Media/parking-demo.mp4" type="video/mp4" />
-            Your browser does not support the video tag.
-          </video>
-        </div>
-      </section>
-
       {/* Hero with Search */}
       <section className="bg-gradient-to-br from-white via-blue-50 to-white relative overflow-hidden">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 md:py-12">
@@ -65,7 +80,7 @@ const Home = () => {
                 <p className="text-sm font-semibold tracking-wider text-park-blue uppercase">
                   Bharat Ka Apna Parking App
                 </p>
-                <h1
+                <h2
                   className="text-3xl font-black leading-tight text-park-navy sm:text-5xl md:text-6xl lg:text-7xl"
                   style={{
                     letterSpacing: '0.01em',
@@ -73,10 +88,10 @@ const Home = () => {
                   }}
                 >
                   The Smarter way to find Parking in India.
-                </h1>
+                </h2>
                 <div className="mt-2">
                   <p className="max-w-2xl text-lg text-slate-600 sm:text-xl">
-                    Thousands of reservable spaces located right where you need them. Join drivers and enjoy stress-free, affordable parking.
+                    Search by destination and time. Verified parking listings appear as local hosts add spaces.
                   </p>
                 </div>
               </div>
@@ -94,19 +109,19 @@ const Home = () => {
                     <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" />
                     <path fillRule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-sm font-semibold text-park-blue">Best price guarantee</span>
+                  <span className="text-sm font-semibold text-park-blue">Search by time</span>
                 </div>
                 <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm border border-park-blue/30 sm:px-4 sm:py-2">
                   <svg className="w-5 h-5 text-park-blue" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-sm font-semibold text-park-blue">Trusted by drivers</span>
+                  <span className="text-sm font-semibold text-park-blue">Local landmarks</span>
                 </div>
                 <div className="flex items-center gap-2 bg-blue-100 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm border border-park-blue/30 sm:px-4 sm:py-2">
                   <svg className="w-5 h-5 text-park-blue" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                   </svg>
-                  <span className="text-sm font-semibold text-park-blue">Reservable spaces</span>
+                  <span className="text-sm font-semibold text-park-blue">Verified listings</span>
                 </div>
               </div>
             </div>
@@ -117,12 +132,15 @@ const Home = () => {
                 <h2 className="mb-5 text-xl font-black text-park-navy sm:mb-6 sm:text-2xl">Find parking near you</h2>
                 <form onSubmit={handleSearch} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold text-slate-600 mb-2">Park at</label>
+                    <fieldset className="m-0 min-w-0 border-0 p-0">
+                    <legend className="mb-2 block text-sm font-semibold text-slate-600">Park at</legend>
                     <div className="grid gap-2 sm:grid-cols-3">
                       <select
+                        aria-label="State or region"
                         value={searchForm.state}
                         onChange={(e) => setSearchForm({ ...searchForm, state: e.target.value, city: '', place: '' })}
                         className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3 text-sm bg-white"
+                        required
                       >
                         <option value="">State</option>
                         {getStates().map((state) => (
@@ -130,10 +148,12 @@ const Home = () => {
                         ))}
                       </select>
                       <select
+                        aria-label="City"
                         value={searchForm.city}
                         onChange={(e) => setSearchForm({ ...searchForm, city: e.target.value, place: '' })}
                         className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3 text-sm bg-white"
                         disabled={!searchForm.state || getCities(searchForm.state).length === 0}
+                        required
                       >
                         <option value="">City</option>
                         {(getCities(searchForm.state) || []).map((city) => (
@@ -141,10 +161,12 @@ const Home = () => {
                         ))}
                       </select>
                       <select
+                        aria-label="Place or landmark"
                         value={searchForm.place}
                         onChange={(e) => setSearchForm({ ...searchForm, place: e.target.value })}
                         className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3 text-sm bg-white"
                         disabled={!searchForm.city}
+                        required
                       >
                         <option value="">Place</option>
                         {getPlaces(searchForm.state, searchForm.city).map((place) => (
@@ -152,11 +174,13 @@ const Home = () => {
                         ))}
                       </select>
                     </div>
+                    </fieldset>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
                     <div>
-                      <label className="block text-sm font-semibold text-slate-600 mb-2">From</label>
+                      <label htmlFor="parking-start-time" className="block text-sm font-semibold text-slate-600 mb-2">From</label>
                       <input
+                        id="parking-start-time"
                         type="datetime-local"
                         value={searchForm.startTime}
                         onChange={(e) => setSearchForm({ ...searchForm, startTime: e.target.value })}
@@ -166,8 +190,9 @@ const Home = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-slate-600 mb-2">Until</label>
+                      <label htmlFor="parking-end-time" className="block text-sm font-semibold text-slate-600 mb-2">Until</label>
                       <input
+                        id="parking-end-time"
                         type="datetime-local"
                         value={searchForm.endTime}
                         onChange={(e) => setSearchForm({ ...searchForm, endTime: e.target.value })}
@@ -177,6 +202,7 @@ const Home = () => {
                       />
                     </div>
                   </div>
+                  {searchError && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{searchError}</p>}
                   <button
                     type="submit"
                     className="w-full rounded-xl bg-park-blue text-white font-bold py-4 text-lg hover:bg-indigo-600 transition shadow-lg shadow-blue-500/50"
@@ -185,7 +211,7 @@ const Home = () => {
                   </button>
                 </form>
                 <p className="text-xs text-gray-400 text-center mt-4">
-                  Or <Link to="/host" className="text-indigo-500 font-semibold hover:underline">list your space</Link> and start earning
+                  Or <Link to="/host" className="inline-flex min-h-11 items-center px-1 text-indigo-500 font-semibold hover:underline">list your space</Link> and start earning
                 </p>
               </div>
             </div>
@@ -198,27 +224,27 @@ const Home = () => {
       <div className="max-w-6xl mx-auto px-4">
         <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
           {[
-            { 
-              label: 'Active Drivers', 
-              value: 'Growing', 
+            {
+              label: 'Search by area',
+              value: 'Landmarks',
               icon: (
                 <svg className="w-8 h-8 text-park-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
               )
             },
-            { 
-              label: 'Live Spaces', 
-              value: 'Available', 
+            {
+              label: 'Search by time',
+              value: 'Flexible',
               icon: (
                 <svg className="w-8 h-8 text-park-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               )
             },
-            { 
-              label: 'Cities Covered', 
-              value: 'Expanding', 
+            {
+              label: 'Host listings',
+              value: 'Verified',
               icon: (
                 <svg className="w-8 h-8 text-park-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -226,9 +252,9 @@ const Home = () => {
                 </svg>
               )
             },
-            { 
-              label: 'Service Quality', 
-              value: 'Premium', 
+            {
+              label: 'Booking tools',
+              value: 'Simple',
               icon: (
                 <svg className="w-8 h-8 text-park-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
@@ -275,8 +301,8 @@ const Home = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             ),
-            title: 'Secure Payments',
-            desc: 'Collect and settle instantly your money instantly. Your money is always safe.',
+            title: 'Clear booking flow',
+            desc: 'Review your reservation details before confirming a parking booking.',
           },
           {
             icon: (
@@ -395,17 +421,15 @@ const Home = () => {
       <div className="max-w-6xl mx-auto px-4 flex flex-col md:flex-row justify-between gap-4 text-sm">
         <p>© {new Date().getFullYear()} <span className="text-park-blue font-bold">ParkBandhu</span> All rights reserved.</p>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link to="/login" className="py-1 hover:text-park-blue">
+          <Link to="/login" className="inline-flex min-h-11 items-center py-1 hover:text-park-blue">
             Login
           </Link>
-          <Link to="/register" className="py-1 hover:text-park-blue">
+          <Link to="/register" className="inline-flex min-h-11 items-center py-1 hover:text-park-blue">
             Register
           </Link>
           <a
-            className="py-1 hover:text-park-blue"
-            href="https://mail.google.com/mail/?view=cm&to=parkbandhu@gmail.com&su=Contact%20related%20to%20:%20[Your%20Query]"
-            target="_blank"
-            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center py-1 hover:text-park-blue"
+            href="mailto:parkbandhu@gmail.com?subject=ParkBandhu%20support"
           >
             Contact
           </a>

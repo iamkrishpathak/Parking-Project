@@ -39,7 +39,6 @@ const Register = () => {
     } catch (err) {
       const message =
         err?.response?.data?.message || err?.message || 'Unable to register';
-      console.log('Register error →', err);
       setError(message);
     } finally {
       setLoading(false);
@@ -72,10 +71,12 @@ const Register = () => {
           </div>
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Full Name</label>
+              <label htmlFor="register-name" className="mb-1 block text-sm font-semibold text-slate-600">Full Name</label>
               <input
+                id="register-name"
                 type="text"
                 name="name"
+                autoComplete="name"
                 value={form.name}
                 onChange={handleChange}
                 className="w-full border border-blue-100 rounded-2xl px-4 py-3"
@@ -83,10 +84,12 @@ const Register = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Email</label>
+              <label htmlFor="register-email" className="mb-1 block text-sm font-semibold text-slate-600">Email</label>
               <input
+                id="register-email"
                 type="email"
                 name="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={handleChange}
                 className="w-full border border-blue-100 rounded-2xl px-4 py-3"
@@ -94,8 +97,9 @@ const Register = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Password</label>
+              <label htmlFor="register-password" className="mb-1 block text-sm font-semibold text-slate-600">Password</label>
               <input
+                id="register-password"
                 type="password"
                 name="password"
                 autoComplete="new-password"
@@ -110,8 +114,9 @@ const Register = () => {
               <PasswordRequirements password={form.password} id="registration-password-requirements" />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-600 mb-1">Role</label>
+              <label htmlFor="register-role" className="mb-1 block text-sm font-semibold text-slate-600">Role</label>
               <select
+                id="register-role"
                 name="role"
                 value={form.role}
                 onChange={handleChange}
@@ -142,7 +147,7 @@ const Register = () => {
           <GoogleSignInButton onCredential={handleGoogleCredential} onError={setError} disabled={loading} />
           <p className="text-sm text-center text-slate-500 mt-4">
             Already on ParkBandhu?{' '}
-            <Link to="/login" className="text-park-blue font-semibold">
+            <Link to="/login" className="inline-flex min-h-11 items-center text-park-blue font-semibold">
               Login
             </Link>
           </p>
