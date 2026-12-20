@@ -10,6 +10,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import HostDashboard from './pages/HostDashboard';
+import HostLanding from './pages/HostLanding';
 import DriverDashboard from './pages/DriverDashboard';
 import DriverProfile from './pages/DriverProfile';
 import HostProfile from './pages/HostProfile';
@@ -28,7 +29,8 @@ const pageMetadata = {
   '/verify-email': ['Verify your email | ParkBandhu', 'Confirm the email address on your ParkBandhu account.'],
   '/driver': ['Driver dashboard | ParkBandhu', 'Search parking spaces and manage your reservations.'],
   '/driver/profile': ['Driver profile | ParkBandhu', 'Manage your ParkBandhu driver profile and parking history.'],
-  '/host': ['Host dashboard | ParkBandhu', 'Manage your parking listings, availability, and bookings.'],
+  '/host': ['Host spaces | ParkBandhu', 'List a parking space, set availability, and manage reservations with ParkBandhu.'],
+  '/host/dashboard': ['Host dashboard | ParkBandhu', 'Manage your parking listings, availability, and bookings.'],
   '/host/profile': ['Host profile | ParkBandhu', 'Manage your ParkBandhu host profile.'],
   '/host-kyc': ['Host verification | ParkBandhu', 'Submit and check host identity verification.'],
   '/admin': ['Admin dashboard | ParkBandhu', 'Review account and parking listing verification.'],
@@ -78,8 +80,9 @@ const App = () => (
         <Route element={<ProtectedRoute roles={['driver']} />}>
           <Route path="/driver/profile" element={<DriverProfile />} />
         </Route>
+        <Route path="/host" element={<HostLanding />} />
         <Route element={<ProtectedRoute roles={['host']} />}>
-          <Route path="/host" element={<HostDashboard />} />
+          <Route path="/host/dashboard" element={<HostDashboard />} />
           <Route path="/host/profile" element={<HostProfile />} />
           <Route path="/host-kyc" element={<HostKYC />} />
         </Route>

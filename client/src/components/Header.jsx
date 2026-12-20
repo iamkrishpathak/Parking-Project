@@ -23,6 +23,11 @@ const Header = () => {
 
   const isDriverRoute = location.pathname.startsWith('/driver');
   const isHostRoute = location.pathname.startsWith('/host');
+  const loginPath = isHostRoute
+    ? '/login?returnTo=%2Fhost&role=host'
+    : isDriverRoute
+      ? '/login?returnTo=%2Fdriver&role=driver'
+      : '/login';
 
   const handleModeClick = (mode) => {
     setMobileMenuOpen(false);
@@ -94,7 +99,7 @@ const Header = () => {
             </>
           ) : (
             <Link
-              to="/login"
+              to={loginPath}
               className="rounded-full bg-park-blue px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-sky-500"
             >
               Login
@@ -138,7 +143,7 @@ const Header = () => {
                 <button type="button" onClick={() => { closeMenu(); logout(); }} className="min-h-12 rounded-full bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-600">Logout</button>
               </>
             ) : (
-              <Link to="/login" onClick={closeMenu} className="flex min-h-12 items-center justify-center rounded-full bg-park-blue px-5 text-sm font-bold text-white shadow-sm hover:bg-sky-500">Login</Link>
+              <Link to={loginPath} onClick={closeMenu} className="flex min-h-12 items-center justify-center rounded-full bg-park-blue px-5 text-sm font-bold text-white shadow-sm hover:bg-sky-500">Login</Link>
             )}
           </div>
         </nav>
