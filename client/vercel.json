@@ -1,69 +1,36 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "routes": [
     {
-      "source": "/favicon.ico",
-      "destination": "/Media/ParkBandhu_Favicon.svg"
+      "src": "^/.*$",
+      "headers": {
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
+        "Content-Security-Policy": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+      },
+      "continue": true
     },
     {
-      "source": "/login",
-      "destination": "/index.html"
+      "src": "^/favicon\\.ico$",
+      "dest": "/Media/ParkBandhu_Favicon.svg"
     },
     {
-      "source": "/register",
-      "destination": "/index.html"
+      "handle": "filesystem"
     },
     {
-      "source": "/forgot-password",
-      "destination": "/index.html"
+      "src": "^/$",
+      "dest": "/index.html"
     },
     {
-      "source": "/reset-password",
-      "destination": "/index.html"
+      "src": "^/(login|register|forgot-password|reset-password|verify-email|parking-search|driver|driver/profile|host|host/profile|host-kyc|admin)/?$",
+      "dest": "/index.html"
     },
     {
-      "source": "/verify-email",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/parking-search",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/driver",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/driver/profile",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/host",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/host/profile",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/host-kyc",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/admin",
-      "destination": "/index.html"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(self)" },
-        { "key": "Content-Security-Policy", "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" }
-      ]
+      "src": "^/.*$",
+      "dest": "/404.html",
+      "status": 404
     }
   ]
 }
