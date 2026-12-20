@@ -24,7 +24,6 @@ const AdminDashboard = () => {
       setPendingKYC(response.data || []);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch pending KYC requests');
-      console.error('Fetch error:', err);
     } finally {
       setLoading(false);
     }

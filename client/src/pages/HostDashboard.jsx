@@ -86,7 +86,7 @@ const HostDashboard = () => {
       });
       setOfflineCount(counts);
     } catch (error) {
-      console.error(error);
+      setMessage('Unable to load your listings right now. Please try again.');
     }
   };
 
@@ -146,8 +146,8 @@ const HostDashboard = () => {
     try {
       const { data } = await api.get('/api/bookings/host/summary');
       setSummary(data);
-    } catch (err) {
-      console.error('Unable to fetch summary', err);
+    } catch {
+      setMessage('Booking totals are temporarily unavailable.');
     }
   };
 
@@ -155,8 +155,7 @@ const HostDashboard = () => {
     try {
       const { data } = await api.get('/api/auth/kyc-status');
       setKycStatus(data.kycStatus || data.kyc_status || 'pending');
-    } catch (err) {
-      console.error('Unable to fetch KYC status', err);
+    } catch {
       setKycStatus('pending');
     }
   };
@@ -213,7 +212,6 @@ const HostDashboard = () => {
       setBookings((prev) => prev.filter((b) => b._id !== id));
       fetchSummary();
     } catch (err) {
-      console.error('Cancellation failed', err);
       alert(err.response?.data?.message || 'Unable to cancel booking');
     }
   };
@@ -253,7 +251,6 @@ const HostDashboard = () => {
       fetchSpaces();
       alert('Price updated');
     } catch (err) {
-      console.error('Update price failed', err);
       alert('Unable to update price');
     }
   };

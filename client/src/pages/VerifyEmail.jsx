@@ -10,7 +10,7 @@ const VerifyEmail = () => {
   const deliveryStatus = searchParams.get('sent');
   const [status, setStatus] = useState(token ? 'verifying' : 'ready');
   const [emailSent, setEmailSent] = useState(deliveryStatus !== '0');
-  const [message, setMessage] = useState(deliveryStatus === '0' ? 'We could not deliver the verification email. Try sending it again below.' : '');
+  const [message, setMessage] = useState(deliveryStatus === '0' ? 'We could not send a verification email. Sign in to request a new one.' : '');
   const [messageTone, setMessageTone] = useState(deliveryStatus === '0' ? 'error' : 'info');
   const [resending, setResending] = useState(false);
   const returnCandidate = searchParams.get('returnTo');

@@ -29,9 +29,8 @@ const AdminLogin = () => {
     try {
       await login(formData.email, formData.password, 'admin');
       navigate('/admin/dashboard');
-    } catch (err) {
+    } catch {
       setError('Failed to log in. Please check your credentials.');
-      console.error('Login error:', err);
     }
     setLoading(false);
   };

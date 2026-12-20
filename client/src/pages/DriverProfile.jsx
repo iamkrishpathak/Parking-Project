@@ -59,8 +59,7 @@ const DriverProfile = () => {
       .then((dataUrl) => {
         if (!cancelled) setTicketQr(dataUrl);
       })
-      .catch((error) => {
-        console.error('Unable to generate ticket QR code', error);
+      .catch(() => {
         if (!cancelled) setTicketQrError(true);
       });
 
