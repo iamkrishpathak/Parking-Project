@@ -6,7 +6,51 @@
       "destination": "/Media/ParkBandhu_Favicon.svg"
     },
     {
-      "source": "/(.*)",
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verify-email",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/parking-search",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/driver",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/driver/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/host",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/host/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/host-kyc",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
       "destination": "/index.html"
     }
   ],
