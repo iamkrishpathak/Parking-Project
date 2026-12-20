@@ -14,40 +14,15 @@ const Home = () => {
   });
   const [searchError, setSearchError] = useState('');
 
-  const getCurrentDateTime = () => {
-    const now = new Date();
-    now.setSeconds(0, 0);
-    now.setMinutes(now.getMinutes() + 1);
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
-  };
-
   const handleSearch = (e) => {
     e.preventDefault();
     const place = getPlaces(searchForm.state, searchForm.city)
       .find((item) => item.name === searchForm.place);
-    const start = new Date(searchForm.startTime);
-    const end = new Date(searchForm.endTime);
     if (!place) {
       setSearchError('Choose a region, city, and area before searching.');
       return;
     }
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      setSearchError('Choose a start and end time for your parking search.');
-      return;
-    }
-    if (start.getTime() < Date.now()) {
-      setSearchError('The start time must be in the future.');
-      return;
-    }
-    if (end <= start) {
-      setSearchError('The end time must be after the start time.');
-      return;
-    }
+
     setSearchError('');
     const params = new URLSearchParams({
       lat: String(place.lat),
@@ -55,10 +30,23 @@ const Home = () => {
       state: searchForm.state,
       city: searchForm.city,
       place: searchForm.place,
-      startTime: searchForm.startTime,
-      endTime: searchForm.endTime,
     });
-    navigate(`/parking-search?${params.toString()}`);
+
+    const start = new Date(searchForm.startTime);
+    const end = new Date(searchForm.endTime);
+    const hasValidTimeRange = searchForm.startTime
+      && searchForm.endTime
+      && Number.isFinite(start.getTime())
+      && Number.isFinite(end.getTime())
+      && start.getTime() >= Date.now()
+      && end > start;
+    if (hasValidTimeRange) {
+      params.set('startTime', searchForm.startTime);
+      params.set('endTime', searchForm.endTime);
+    }
+
+    const driverDestination = `/driver?${params.toString()}`;
+    navigate(`/login?role=driver&returnTo=${encodeURIComponent(driverDestination)}`);
   };
 
   return (
@@ -184,9 +172,7 @@ const Home = () => {
                         type="datetime-local"
                         value={searchForm.startTime}
                         onChange={(e) => setSearchForm({ ...searchForm, startTime: e.target.value })}
-                        min={getCurrentDateTime()}
                         className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3"
-                        required
                       />
                     </div>
                     <div>
@@ -196,9 +182,7 @@ const Home = () => {
                         type="datetime-local"
                         value={searchForm.endTime}
                         onChange={(e) => setSearchForm({ ...searchForm, endTime: e.target.value })}
-                        min={searchForm.startTime || getCurrentDateTime()}
                         className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3"
-                        required
                       />
                     </div>
                   </div>
