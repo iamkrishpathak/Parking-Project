@@ -28,15 +28,17 @@ const mockMethod = (target, key, replacement) => {
 };
 
 const sentEmails = [];
-let shouldFailSmtp = false;
+let shouldFailResend = false;
 
-const mockTransporter = {
-  sendMail: async (payload) => {
-    if (shouldFailSmtp) {
-      throw new Error('SMTP 503 Service Unavailable');
-    }
-    sentEmails.push(payload);
-    return { messageId: `msg_${sentEmails.length}`, accepted: [payload.to] };
+const mockResendClient = {
+  emails: {
+    send: async (payload) => {
+      if (shouldFailResend) {
+        throw new Error('Resend API 503 Service Unavailable');
+      }
+      sentEmails.push(payload);
+      return { data: { id: `email_${sentEmails.length}` }, error: null };
+    },
   },
 };
 
@@ -51,8 +53,9 @@ const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 15));
 
 beforeEach(() => {
   sentEmails.length = 0;
-  shouldFailSmtp = false;
-  emailService.setMailTransporter(mockTransporter);
+  shouldFailResend = false;
+  emailService.setResendClient(mockResendClient);
+  emailService.setMailTransporter(null);
   while (originalMethods.length) {
     const [target, key, original] = originalMethods.pop();
     target[key] = original;
@@ -60,6 +63,7 @@ beforeEach(() => {
 });
 
 after(() => {
+  emailService.setResendClient(null);
   emailService.setMailTransporter(null);
   while (originalMethods.length) {
     const [target, key, original] = originalMethods.pop();
@@ -101,7 +105,7 @@ test('1. New user registration sends verification and welcome emails', async () 
   assert.equal(sentEmails.length, 2);
   const welcomeEmail = sentEmails.find((e) => e.subject.includes('Welcome to ParkBandhu'));
   assert.ok(welcomeEmail);
-  assert.equal(welcomeEmail.to, 'aarav@example.com');
+  assert.deepEqual(welcomeEmail.to, ['aarav@example.com']);
   // Verify XSS payload is escaped in HTML template
   assert.equal(welcomeEmail.html.includes('<script>'), false);
   assert.equal(welcomeEmail.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), true);
@@ -451,7 +455,7 @@ test('9. Host KYC & listing approval/rejection sends status notification emails'
 });
 
 test('10. Email provider failure does NOT fail booking or expose secrets', async () => {
-  shouldFailSmtp = true;
+  shouldFailResend = true;
   const result = await emailService.sendWelcomeEmail({
     name: 'Test User',
     email: 'test@example.com',
@@ -460,6 +464,27 @@ test('10. Email provider failure does NOT fail booking or expose secrets', async
 
   assert.equal(result.sent, false);
   assert.match(result.error, /503/);
+});
+
+test('12. Falls back to SMTP transporter when RESEND_API_KEY is not set', async () => {
+  emailService.setResendClient(null);
+  const smtpSent = [];
+  emailService.setMailTransporter({
+    sendMail: async (payload) => {
+      smtpSent.push(payload);
+      return { messageId: 'smtp_1', accepted: [payload.to] };
+    },
+  });
+
+  const result = await emailService.sendWelcomeEmail({
+    name: 'SMTP User',
+    email: 'smtp@example.com',
+    role: 'driver',
+  });
+
+  assert.equal(result.sent, true);
+  assert.equal(smtpSent.length, 1);
+  assert.equal(smtpSent[0].to, 'smtp@example.com');
 });
 
 test('11. Scheduled booking reminders avoid duplicates via atomic claim', async () => {

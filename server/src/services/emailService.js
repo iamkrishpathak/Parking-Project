@@ -1,14 +1,36 @@
 const fs = require('fs');
 const path = require('path');
+const { Resend } = require('resend');
 const nodemailer = require('nodemailer');
 
 const TEMPLATES_DIR = path.resolve(__dirname, '../templates');
 const templateCache = new Map();
 const INDIA_TIME_ZONE = 'Asia/Kolkata';
 
+let customResendClient = null;
+let cachedResendClient = null;
+let cachedResendKey = null;
+
 let customTransporter = null;
 let cachedTransporter = null;
 let cachedTransportKey = null;
+
+const getResendClient = () => {
+  if (customResendClient) return customResendClient;
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !String(apiKey).trim()) {
+    return null;
+  }
+  if (!cachedResendClient || cachedResendKey !== apiKey) {
+    cachedResendClient = new Resend(apiKey.trim());
+    cachedResendKey = apiKey;
+  }
+  return cachedResendClient;
+};
+
+const setResendClient = (client) => {
+  customResendClient = client || null;
+};
 
 const getMailTransporter = () => {
   if (customTransporter) return customTransporter;
@@ -138,22 +160,48 @@ const sendEmail = async ({ to, subject, html, text, replyTo }) => {
   if (!isValidEmail(to)) {
     throw new Error('Invalid recipient email address');
   }
+
+  const from = getEmailFrom();
+  const cleanSubject = sanitizeSubject(subject);
+  const recipient = to.trim();
+  const cleanReplyTo = replyTo && isValidEmail(replyTo) ? replyTo.trim() : undefined;
+
+  // Prefer Resend HTTPS API when configured (reliable on Render/cloud hosts).
+  const resendClient = getResendClient();
+  if (resendClient) {
+    const payload = {
+      from,
+      to: [recipient],
+      subject: cleanSubject,
+      html,
+    };
+    if (text) payload.text = String(text);
+    if (cleanReplyTo) payload.replyTo = cleanReplyTo;
+
+    const response = await resendClient.emails.send(payload);
+    if (response?.error) {
+      throw new Error(response.error.message || 'Resend API rejected the email request');
+    }
+    return { id: response?.data?.id || response?.id || null, provider: 'resend' };
+  }
+
+  // Fallback to Nodemailer SMTP when RESEND_API_KEY is not configured.
   const transporter = getMailTransporter();
   if (!transporter) {
-    throw new Error('SMTP email service is not configured (EMAIL_USER/EMAIL_PASSWORD missing)');
+    throw new Error('Email service is not configured (set RESEND_API_KEY or EMAIL_USER/EMAIL_PASSWORD)');
   }
 
   const mailOptions = {
-    from: getEmailFrom(),
-    to: to.trim(),
-    subject: sanitizeSubject(subject),
+    from,
+    to: recipient,
+    subject: cleanSubject,
     html,
   };
   if (text) mailOptions.text = String(text);
-  if (replyTo && isValidEmail(replyTo)) mailOptions.replyTo = replyTo.trim();
+  if (cleanReplyTo) mailOptions.replyTo = cleanReplyTo;
 
   const result = await transporter.sendMail(mailOptions);
-  return { id: result?.messageId || null, accepted: result?.accepted || [] };
+  return { id: result?.messageId || null, accepted: result?.accepted || [], provider: 'smtp' };
 };
 
 const sendEmailSafe = async (options, contextLabel) => {
@@ -533,6 +581,7 @@ const sendContactMessage = async ({ name, email, subject, message }) => {
 };
 
 module.exports = {
+  setResendClient,
   setMailTransporter,
   escapeHtml,
   renderTemplate,
