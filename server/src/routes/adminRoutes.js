@@ -8,6 +8,8 @@ const {
   getAllParkingSpaces,
   getParkingSpaceDetails,
   streamParkingSpaceFile,
+  previewEmailCampaign,
+  sendEmailCampaign,
 } = require('../controllers/adminController');
 const authMiddleware = require('../middleware/authMiddleware');
 const rateLimit = require('../middleware/rateLimit');
@@ -28,5 +30,9 @@ router.get('/parking-spaces/pending', getPendingParkingSpaces);
 router.get('/parking-spaces/:spaceId/files/:fileId', streamParkingSpaceFile);
 router.get('/parking-spaces/:spaceId', getParkingSpaceDetails);
 router.put('/parking-spaces/:spaceId/review', rateLimit({ max: 30 }), reviewParkingSpace);
+
+// Email Campaigns
+router.post('/campaigns/preview', previewEmailCampaign);
+router.post('/campaigns/send', rateLimit({ max: 10 }), sendEmailCampaign);
 
 module.exports = router;

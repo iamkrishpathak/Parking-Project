@@ -519,3 +519,80 @@ test('11. Scheduled booking reminders avoid duplicates via atomic claim', async 
   assert.equal(sentEmails.length, 1);
   assert.match(sentEmails[0].subject, /Upcoming Parking Reminder/);
 });
+
+test('13. Admin email campaign preview returns host and driver templates with counts', async () => {
+  mockMethod(User, 'countDocuments', async (query) => (query.role === 'host' ? 4 : 9));
+
+  const res = mockResponse();
+  await adminController.previewEmailCampaign({ body: { audience: 'both' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.counts, { host: 4, driver: 9, total: 13 });
+  assert.ok(res.body.previews.host);
+  assert.ok(res.body.previews.driver);
+  assert.match(res.body.previews.host.html, /List Your Parking Space/);
+  assert.match(res.body.previews.host.html, /https:\/\/parkbandhu\.vercel\.app\/host/);
+  assert.match(res.body.previews.host.html, /parkbandhu@gmail\.com/);
+  assert.match(res.body.previews.driver.html, /lower costs/i);
+  assert.match(res.body.previews.driver.html, /https:\/\/parkbandhu\.vercel\.app\/driver/);
+  assert.match(res.body.previews.driver.html, /parkbandhu@gmail\.com/);
+});
+
+test('14. Admin email campaign sends tailored emails to all hosts and drivers', async () => {
+  mockMethod(User, 'find', (query) => ({
+    select: async () => {
+      if (query.role === 'host') {
+        return [
+          { name: 'Host One', email: 'host1@example.com', role: 'host' },
+          { name: 'Host Duplicate', email: 'HOST1@example.com', role: 'host' },
+          { name: 'Invalid', email: 'not-an-email', role: 'host' },
+        ];
+      }
+      if (query.role === 'driver') {
+        return [
+          { name: 'Driver One', email: 'driver1@example.com', role: 'driver' },
+          { name: 'Driver Two', email: 'driver2@example.com', role: 'driver' },
+        ];
+      }
+      return [];
+    },
+  }));
+
+  const res = mockResponse();
+  await adminController.sendEmailCampaign({ body: { audience: 'both' } }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.summary.totalSent, 3);
+  assert.equal(res.body.summary.totalFailed, 0);
+  assert.equal(sentEmails.length, 3);
+
+  const hostEmail = sentEmails.find((e) => e.to[0] === 'host1@example.com');
+  assert.ok(hostEmail);
+  assert.match(hostEmail.subject, /List Your Parking Space/);
+  assert.match(hostEmail.html, /Hi Host One/);
+
+  const driverEmail = sentEmails.find((e) => e.to[0] === 'driver1@example.com');
+  assert.ok(driverEmail);
+  assert.match(driverEmail.subject, /Hassle-Free Parking at Lower Costs/);
+  assert.match(driverEmail.html, /Hi Driver One/);
+});
+
+test('15. Admin email campaign testEmail mode sends only to the test address', async () => {
+  const res = mockResponse();
+  await adminController.sendEmailCampaign({
+    body: {
+      audience: 'driver',
+      testEmail: 'qa@example.com',
+      subject: 'Custom Driver Subject',
+      headline: 'Custom Headline <script>x</script>',
+      message: 'Custom message body',
+    },
+  }, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(sentEmails.length, 1);
+  assert.deepEqual(sentEmails[0].to, ['qa@example.com']);
+  assert.equal(sentEmails[0].subject, '[TEST] Custom Driver Subject');
+  assert.equal(sentEmails[0].html.includes('<script>'), false);
+  assert.equal(sentEmails[0].html.includes('&lt;script&gt;x&lt;/script&gt;'), true);
+});

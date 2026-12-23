@@ -580,6 +580,118 @@ const sendContactMessage = async ({ name, email, subject, message }) => {
   });
 };
 
+const CAMPAIGN_DEFAULTS = {
+  host: {
+    template: 'hostCampaign.html',
+    subject: 'List Your Parking Space & Start Earning — ParkBandhu',
+    headline: 'Earn Extra Income by Listing Your Parking Space',
+    message:
+      'Have an unused driveway, garage, or parking spot? List it on ParkBandhu in just a few minutes and start earning from verified drivers looking for safe, convenient parking near you.',
+    ctaUrl: 'https://parkbandhu.vercel.app/host',
+  },
+  driver: {
+    template: 'driverCampaign.html',
+    subject: 'Hassle-Free Parking at Lower Costs — ParkBandhu',
+    headline: 'Park Smarter with Hassle-Free Spots at Lower Costs',
+    message:
+      'Stop circling the block or overpaying at crowded lots. Discover verified neighborhood parking spaces on ParkBandhu, book your spot in seconds, and enjoy stress-free parking at lower costs.',
+    ctaUrl: 'https://parkbandhu.vercel.app/driver',
+  },
+};
+
+const getCampaignDefaults = (audience) => {
+  const config = CAMPAIGN_DEFAULTS[audience];
+  if (!config) {
+    throw new Error(`Unsupported campaign audience: ${audience}`);
+  }
+  return {
+    subject: config.subject,
+    headline: config.headline,
+    message: config.message,
+    ctaUrl: config.ctaUrl,
+  };
+};
+
+const buildCampaignEmail = (audience, overrides = {}) => {
+  const config = CAMPAIGN_DEFAULTS[audience];
+  if (!config) {
+    throw new Error(`Unsupported campaign audience: ${audience}`);
+  }
+  const subject = String(overrides.subject || '').trim() || config.subject;
+  const headline = String(overrides.headline || '').trim() || config.headline;
+  const message = String(overrides.message || '').trim() || config.message;
+  const ctaUrl = config.ctaUrl;
+  const userName = String(overrides.userName || '').trim() || 'there';
+
+  const html = renderTemplate(config.template, {
+    userName,
+    headline,
+    message,
+    ctaUrl,
+    supportEmail: 'parkbandhu@gmail.com',
+  });
+
+  const text = `Hi ${userName},\n\n${headline}\n\n${message}\n\n${ctaUrl}\n\n— ParkBandhu`;
+
+  return { subject: sanitizeSubject(subject), headline, message, ctaUrl, html, text };
+};
+
+const sendBulkCampaignEmails = async ({
+  audience,
+  users = [],
+  customContent = {},
+  concurrency = 5,
+}) => {
+  const batchSize = Math.max(1, Math.min(20, Number(concurrency) || 5));
+  const seenEmails = new Set();
+  const recipients = [];
+  for (const user of users) {
+    const email = typeof user?.email === 'string' ? user.email.trim().toLowerCase() : '';
+    if (!isValidEmail(email) || seenEmails.has(email)) continue;
+    seenEmails.add(email);
+    recipients.push({ email, name: user?.name || 'there' });
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const errors = [];
+
+  for (let i = 0; i < recipients.length; i += batchSize) {
+    const batch = recipients.slice(i, i + batchSize);
+    const results = await Promise.all(
+      batch.map((recipient) => {
+        const { subject, html, text } = buildCampaignEmail(audience, {
+          ...customContent,
+          userName: recipient.name,
+        });
+        return sendEmailSafe(
+          { to: recipient.email, subject, html, text },
+          `campaign_${audience}`
+        ).then((outcome) => ({ recipient: recipient.email, outcome }));
+      })
+    );
+
+    for (const { recipient, outcome } of results) {
+      if (outcome.sent) {
+        sent += 1;
+      } else {
+        failed += 1;
+        if (errors.length < 10) {
+          errors.push({ email: recipient, error: outcome.error || 'Delivery failed' });
+        }
+      }
+    }
+  }
+
+  return {
+    audience,
+    total: recipients.length,
+    sent,
+    failed,
+    errors,
+  };
+};
+
 module.exports = {
   setResendClient,
   setMailTransporter,
@@ -602,4 +714,7 @@ module.exports = {
   sendPasswordResetEmail,
   sendEmailVerification,
   sendContactMessage,
+  getCampaignDefaults,
+  buildCampaignEmail,
+  sendBulkCampaignEmails,
 };

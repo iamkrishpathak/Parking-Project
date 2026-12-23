@@ -8,6 +8,10 @@ const {
   sendKYCApprovedEmail,
   sendKYCRejectedEmail,
   sendSpaceReviewNotificationEmail,
+  getCampaignDefaults,
+  buildCampaignEmail,
+  sendBulkCampaignEmails,
+  sendEmailSafe,
 } = require('../services/emailService');
 
 const getFilesForSpace = async (spaceId) => {
@@ -300,5 +304,105 @@ exports.getAllParkingSpaces = async (req, res) => {
   } catch (error) {
     console.error('Error fetching parking spaces:', error.message);
     return res.status(500).json({ message: 'Error fetching parking spaces' });
+  }
+};
+
+const VALID_CAMPAIGN_AUDIENCES = ['host', 'driver', 'both'];
+
+exports.previewEmailCampaign = async (req, res) => {
+  try {
+    const audience = String(req.body?.audience || req.query?.audience || 'host').toLowerCase();
+    if (!VALID_CAMPAIGN_AUDIENCES.includes(audience)) {
+      return res.status(400).json({ message: 'Audience must be host, driver, or both' });
+    }
+
+    const { subject, headline, message } = req.body || {};
+    const [hostCount, driverCount] = await Promise.all([
+      User.countDocuments({ role: 'host' }),
+      User.countDocuments({ role: 'driver' }),
+    ]);
+
+    const roles = audience === 'both' ? ['host', 'driver'] : [audience];
+    const previews = {};
+    for (const role of roles) {
+      const overrides = audience === 'both' ? {} : { subject, headline, message };
+      const built = buildCampaignEmail(role, { userName: 'Sample User', ...overrides });
+      previews[role] = {
+        subject: built.subject,
+        headline: built.headline,
+        message: built.message,
+        ctaUrl: built.ctaUrl,
+        html: built.html,
+        defaults: getCampaignDefaults(role),
+      };
+    }
+
+    return res.status(200).json({
+      audience,
+      counts: {
+        host: hostCount,
+        driver: driverCount,
+        total: hostCount + driverCount,
+      },
+      previews,
+    });
+  } catch (error) {
+    console.error('Error previewing email campaign:', error.message);
+    return res.status(500).json({ message: 'Error previewing email campaign' });
+  }
+};
+
+exports.sendEmailCampaign = async (req, res) => {
+  try {
+    const audience = String(req.body?.audience || 'both').toLowerCase();
+    if (!VALID_CAMPAIGN_AUDIENCES.includes(audience)) {
+      return res.status(400).json({ message: 'Audience must be host, driver, or both' });
+    }
+
+    const { subject, headline, message, testEmail } = req.body || {};
+    const roles = audience === 'both' ? ['host', 'driver'] : [audience];
+    const getOverrides = (role) => (audience === 'both' ? {} : { subject, headline, message });
+
+    if (testEmail !== undefined && String(testEmail).trim() !== '') {
+      const cleanTestEmail = String(testEmail).trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTestEmail)) {
+        return res.status(400).json({ message: 'Invalid test email address' });
+      }
+      const results = {};
+      for (const role of roles) {
+        const built = buildCampaignEmail(role, { userName: 'Test User', ...getOverrides(role) });
+        const outcome = await sendEmailSafe(
+          { to: cleanTestEmail, subject: `[TEST] ${built.subject}`, html: built.html, text: built.text },
+          `campaign_test_${role}`
+        );
+        results[role] = { total: 1, sent: outcome.sent ? 1 : 0, failed: outcome.sent ? 0 : 1, error: outcome.error || null };
+      }
+      return res.status(200).json({ message: `Test email sent to ${cleanTestEmail}`, testEmail: cleanTestEmail, results });
+    }
+
+    const results = {};
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    for (const role of roles) {
+      const users = await User.find({ role }).select('name email role');
+      const roleResult = await sendBulkCampaignEmails({
+        audience: role,
+        users,
+        customContent: getOverrides(role),
+      });
+      results[role] = roleResult;
+      totalSent += roleResult.sent;
+      totalFailed += roleResult.failed;
+    }
+
+    return res.status(200).json({
+      message: `Campaign processed: ${totalSent} sent, ${totalFailed} failed`,
+      summary: { totalSent, totalFailed },
+      results,
+    });
+  } catch (error) {
+    console.error('Error sending email campaign:', error.message);
+    return res.status(500).json({ message: 'Error sending email campaign' });
   }
 };

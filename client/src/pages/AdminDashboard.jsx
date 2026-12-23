@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../api/client';
 import KYCVerificationModal from '../components/KYCVerificationModal';
 import ParkingSpaceVerificationPanel from '../components/admin/ParkingSpaceVerificationPanel';
+import EmailCampaignPanel from '../components/admin/EmailCampaignPanel';
 
 const AdminDashboard = () => {
   const [pendingKYC, setPendingKYC] = useState([]);
@@ -103,9 +104,10 @@ const AdminDashboard = () => {
         <div className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-blue-100 bg-white p-2 shadow-sm">
           <button type="button" onClick={() => setActiveTab('kyc')} className={`rounded-xl px-5 py-2.5 text-sm font-bold transition ${activeTab === 'kyc' ? 'bg-park-blue text-white shadow-sm' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'}`}>Host KYC</button>
           <button type="button" onClick={() => setActiveTab('spaces')} className={`rounded-xl px-5 py-2.5 text-sm font-bold transition ${activeTab === 'spaces' ? 'bg-park-blue text-white shadow-sm' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'}`}>Parking Space Verification</button>
+          <button type="button" onClick={() => setActiveTab('campaigns')} className={`rounded-xl px-5 py-2.5 text-sm font-bold transition ${activeTab === 'campaigns' ? 'bg-park-blue text-white shadow-sm' : 'text-slate-600 hover:bg-sky-50 hover:text-sky-700'}`}>Email Campaigns</button>
         </div>
 
-        {activeTab === 'spaces' ? <ParkingSpaceVerificationPanel /> : <>
+        {activeTab === 'spaces' ? <ParkingSpaceVerificationPanel /> : activeTab === 'campaigns' ? <EmailCampaignPanel /> : <>
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
