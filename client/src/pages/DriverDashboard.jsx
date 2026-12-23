@@ -20,7 +20,8 @@ import api, { getApiAssetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import MapView from '../components/MapView';
 import BookingModal from '../components/BookingModal';
-import { getCities, getPlaces, getStates } from '../data/locations';
+import LocationAutocomplete from '../components/LocationAutocomplete';
+import { getLocationOptions } from '../data/locations';
 
 const DEFAULT_FILTERS = {
   lat: '28.6139',
@@ -69,7 +70,8 @@ const DriverDashboard = () => {
   const { user, isDriver, socket } = useAuth();
   const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [locationForm, setLocationForm] = useState({ state: '', city: '', place: '' });
+  const [locationForm, setLocationForm] = useState({ locationQuery: '' });
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [spaces, setSpaces] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -162,11 +164,12 @@ const DriverDashboard = () => {
       endTime: searchParams.get('endTime') || '',
     } : DEFAULT_FILTERS;
     if (hasSearch) {
-      setLocationForm({
-        state: searchParams.get('state') || '',
-        city: searchParams.get('city') || '',
-        place: searchParams.get('place') || '',
-      });
+      const state = searchParams.get('state') || '';
+      const city = searchParams.get('city') || '';
+      const place = searchParams.get('place') || '';
+      const location = getLocationOptions().find((item) => item.state === state && item.city === city && item.place === place);
+      setSelectedLocation(location || null);
+      setLocationForm({ locationQuery: location?.label || [place, city, state].filter(Boolean).join(', ') });
     }
     fetchSpaces(initialFilters);
     fetchBookings();
@@ -205,7 +208,8 @@ const DriverDashboard = () => {
     setNotice(null);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        setLocationForm({ state: '', city: '', place: '' });
+        setLocationForm({ locationQuery: 'Current location' });
+        setSelectedLocation(null);
         fetchSpaces({ lat: String(coords.latitude), lng: String(coords.longitude) });
         setLocating(false);
       },
@@ -221,8 +225,17 @@ const DriverDashboard = () => {
   };
 
   const handleLocationReset = () => {
-    setLocationForm({ state: '', city: '', place: '' });
+    setLocationForm({ locationQuery: '' });
+    setSelectedLocation(null);
     fetchSpaces(DEFAULT_FILTERS);
+  };
+
+  const handleSearchSpaces = () => {
+    if (locationForm.locationQuery && locationForm.locationQuery !== 'Current location' && !selectedLocation) {
+      setNotice({ type: 'error', text: 'Choose one of the location suggestions before searching.' });
+      return;
+    }
+    fetchSpaces();
   };
 
   const handleBook = async ({ startTime, endTime }) => {
@@ -391,37 +404,23 @@ const DriverDashboard = () => {
             </button>
           </div>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <label className="text-xs font-bold text-slate-600">State / region
-              <select value={locationForm.state} onChange={(event) => {
-                setLocationForm({ state: event.target.value, city: '', place: '' });
-                setFilters((current) => ({ ...current, ...DEFAULT_FILTERS }));
-              }} className={fieldClassName}>
-                <option value="">Select a region</option>
-                {getStates().map((state) => <option key={state} value={state}>{state}</option>)}
-              </select>
-            </label>
-            <label className="text-xs font-bold text-slate-600">City
-              <select value={locationForm.city} disabled={!locationForm.state} onChange={(event) => {
-                const city = event.target.value;
-                const firstPlace = getPlaces(locationForm.state, city)[0];
-                setLocationForm((current) => ({ ...current, city, place: '' }));
-                setFilters((current) => ({ ...current, lat: firstPlace ? String(firstPlace.lat) : DEFAULT_FILTERS.lat, lng: firstPlace ? String(firstPlace.lng) : DEFAULT_FILTERS.lng }));
-              }} className={fieldClassName}>
-                <option value="">Select a city</option>
-                {getCities(locationForm.state).map((city) => <option key={city} value={city}>{city}</option>)}
-              </select>
-            </label>
-            <label className="text-xs font-bold text-slate-600">Area / landmark
-              <select value={locationForm.place} disabled={!locationForm.city} onChange={(event) => {
-                const place = event.target.value;
-                const match = getPlaces(locationForm.state, locationForm.city).find((item) => item.name === place);
-                setLocationForm((current) => ({ ...current, place }));
-                if (match) setFilters((current) => ({ ...current, lat: String(match.lat), lng: String(match.lng) }));
-              }} className={fieldClassName}>
-                <option value="">Select an area</option>
-                {getPlaces(locationForm.state, locationForm.city).map((place) => <option key={place.name} value={place.name}>{place.name}</option>)}
-              </select>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <label htmlFor="driver-parking-location" className="text-xs font-bold text-slate-600">City or area
+              <LocationAutocomplete
+                id="driver-parking-location"
+                value={locationForm.locationQuery}
+                onChange={(locationQuery) => {
+                  setLocationForm({ locationQuery });
+                  setSelectedLocation(null);
+                }}
+                onSelect={(location) => {
+                  setSelectedLocation(location);
+                  setLocationForm({ locationQuery: location.label });
+                  setFilters((current) => ({ ...current, lat: String(location.lat), lng: String(location.lng) }));
+                }}
+                placeholder="Search city or landmark"
+                className="mt-1.5 rounded-2xl px-4 pl-10 py-3"
+              />
             </label>
             <label className="text-xs font-bold text-slate-600">From (optional)
               <input type="datetime-local" min={getMinDateTime()} value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} className={fieldClassName} />
@@ -431,13 +430,13 @@ const DriverDashboard = () => {
             </label>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-blue-50 pt-5">
-            <button type="button" onClick={() => fetchSpaces()} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-full bg-park-blue px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-sky-500 disabled:cursor-wait disabled:opacity-60">
+            <button type="button" onClick={handleSearchSpaces} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-full bg-park-blue px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-sky-500 disabled:cursor-wait disabled:opacity-60">
               {loading ? <RefreshCw size={17} className="animate-spin" /> : <Search size={17} />}{loading ? 'Searching…' : 'Search parking'}
             </button>
             <button type="button" onClick={handleLocationReset} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60">
               <RefreshCw size={16} /> Reset search
             </button>
-            <p className="ml-auto flex items-center gap-1.5 text-xs text-slate-500"><MapPin size={14} className="text-sky-600" />{locationForm.place || locationForm.city || 'New Delhi'}</p>
+            <p className="ml-auto flex items-center gap-1.5 text-xs text-slate-500"><MapPin size={14} className="text-sky-600" />{locationForm.locationQuery || 'New Delhi'}</p>
           </div>
         </section>
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getStates, getCities, getPlaces } from '../data/locations';
+import LocationAutocomplete from '../components/LocationAutocomplete';
 import { HeroGeometric } from '../components/ui/shape-landing-hero';
 
 const Home = () => {
@@ -9,27 +9,27 @@ const Home = () => {
     state: '',
     city: '',
     place: '',
+    locationQuery: '',
     startTime: '',
     endTime: '',
   });
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [searchError, setSearchError] = useState('');
 
   const handleSearch = (e) => {
     e.preventDefault();
-    const place = getPlaces(searchForm.state, searchForm.city)
-      .find((item) => item.name === searchForm.place);
-    if (!place) {
-      setSearchError('Choose a region, city, and area before searching.');
+    if (!selectedLocation) {
+      setSearchError('Choose a city or area from the location suggestions before searching.');
       return;
     }
 
     setSearchError('');
     const params = new URLSearchParams({
-      lat: String(place.lat),
-      lng: String(place.lng),
-      state: searchForm.state,
-      city: searchForm.city,
-      place: searchForm.place,
+      lat: String(selectedLocation.lat),
+      lng: String(selectedLocation.lng),
+      state: selectedLocation.state,
+      city: selectedLocation.city,
+      place: selectedLocation.place,
     });
 
     const start = new Date(searchForm.startTime);
@@ -120,49 +120,26 @@ const Home = () => {
                 <h2 className="mb-5 text-xl font-black text-park-navy sm:mb-6 sm:text-2xl">Find parking near you</h2>
                 <form onSubmit={handleSearch} className="space-y-4">
                   <div>
-                    <fieldset className="m-0 min-w-0 border-0 p-0">
-                    <legend className="mb-2 block text-sm font-semibold text-slate-600">Park at</legend>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <select
-                        aria-label="State or region"
-                        value={searchForm.state}
-                        onChange={(e) => setSearchForm({ ...searchForm, state: e.target.value, city: '', place: '' })}
-                        className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3 text-sm bg-white"
-                        required
-                      >
-                        <option value="">State</option>
-                        {getStates().map((state) => (
-                          <option key={state} value={state}>{state}</option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="City"
-                        value={searchForm.city}
-                        onChange={(e) => setSearchForm({ ...searchForm, city: e.target.value, place: '' })}
-                        className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3 text-sm bg-white"
-                        disabled={!searchForm.state || getCities(searchForm.state).length === 0}
-                        required
-                      >
-                        <option value="">City</option>
-                        {(getCities(searchForm.state) || []).map((city) => (
-                          <option key={city} value={city}>{city}</option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Place or landmark"
-                        value={searchForm.place}
-                        onChange={(e) => setSearchForm({ ...searchForm, place: e.target.value })}
-                        className="w-full min-w-0 border border-slate-200 rounded-xl px-3 py-3 text-sm bg-white"
-                        disabled={!searchForm.city}
-                        required
-                      >
-                        <option value="">Place</option>
-                        {getPlaces(searchForm.state, searchForm.city).map((place) => (
-                          <option key={place.name} value={place.name}>{place.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                    </fieldset>
+                    <label htmlFor="homepage-parking-location" className="mb-2 block text-sm font-semibold text-slate-600">Park at</label>
+                    <LocationAutocomplete
+                      id="homepage-parking-location"
+                      value={searchForm.locationQuery}
+                      onChange={(locationQuery) => {
+                        setSearchForm((current) => ({ ...current, locationQuery }));
+                        setSelectedLocation(null);
+                      }}
+                      onSelect={(location) => {
+                        setSelectedLocation(location);
+                        setSearchForm((current) => ({
+                          ...current,
+                          state: location.state,
+                          city: location.city,
+                          place: location.place,
+                          locationQuery: location.label,
+                        }));
+                      }}
+                      placeholder="Search by city or landmark"
+                    />
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
                     <div>
@@ -411,12 +388,9 @@ const Home = () => {
           <Link to="/register" className="inline-flex min-h-11 items-center py-1 hover:text-park-blue">
             Register
           </Link>
-          <a
-            className="inline-flex min-h-11 items-center py-1 hover:text-park-blue"
-            href="mailto:parkbandhu@gmail.com?subject=ParkBandhu%20support"
-          >
+          <Link to="/contact" className="inline-flex min-h-11 items-center py-1 hover:text-park-blue">
             Contact
-          </a>
+          </Link>
         </div>
       </div>
     </footer>

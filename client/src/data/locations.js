@@ -141,6 +141,35 @@ export const getPlaces = (state, city) => {
   return locationData[state].cities[city].places;
 };
 
+// Searchable destinations for driver-facing location pickers. City results use
+// the first curated landmark as their map center until a geocoding provider is configured.
+export const getLocationOptions = () => Object.entries(locationData).flatMap(([state, stateData]) =>
+  Object.entries(stateData.cities).flatMap(([city, cityData]) => {
+    const places = cityData.places || [];
+    const cityCenter = places[0];
+    return [
+      ...(cityCenter ? [{
+        state,
+        city,
+        place: city,
+        lat: cityCenter.lat,
+        lng: cityCenter.lng,
+        label: `${city}, ${state}`,
+        type: 'City',
+      }] : []),
+      ...places.map((place) => ({
+        state,
+        city,
+        place: place.name,
+        lat: place.lat,
+        lng: place.lng,
+        label: `${place.name}, ${city}, ${state}`,
+        type: 'Area',
+      })),
+    ];
+  })
+);
+
 // Helper function to format full address
 export const formatAddress = (state, city, placeName) => {
   return `${placeName}, ${city}, ${state}`;

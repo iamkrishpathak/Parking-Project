@@ -9,6 +9,7 @@ const {
   getEvidenceRequirements,
 } = require('../utils/spaceVerification');
 const { storePrivateFile, getPrivateFileStream, deletePrivateFile } = require('../utils/privateFileStorage');
+const { sendHostApplicationEmail } = require('../services/emailService');
 
 const VEHICLE_TYPES = ['bike', 'car', 'suv'];
 const PROPERTY_TYPES = ['private_driveway', 'residential_society', 'commercial_lot', 'office_lot', 'other'];
@@ -350,6 +351,18 @@ exports.submitSpaceForReview = async (req, res) => {
     space.submissionVersion += 1;
     space.reviewHistory.push({ action: space.submissionVersion > 1 ? 'resubmitted' : 'submitted' });
     await space.save();
+
+    if (req.user?.email) {
+      sendHostApplicationEmail({
+        email: req.user.email,
+        name: req.user.name,
+        submissionType: 'Parking Space Listing',
+        details: space.title || space.address,
+      }).catch((mailError) => {
+        console.error('Failed to send listing submission email:', mailError.message);
+      });
+    }
+
     return res.json({ message: 'Listing submitted for parking space verification', space: toPublicSpace(space) });
   } catch (error) {
     console.error('Submit parking listing error:', error.message);

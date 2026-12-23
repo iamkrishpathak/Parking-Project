@@ -4,8 +4,14 @@ const Space = require('../models/Space');
 const Booking = require('../models/Booking');
 const socketUtil = require('../utils/socket');
 const { isListingPublic } = require('../utils/spaceVerification');
+const {
+  sendBookingConfirmationEmail,
+  sendPaymentReceiptEmail,
+  sendBookingCancellationEmail,
+} = require('../services/emailService');
 
 const INDIA_TIME_ZONE = 'Asia/Kolkata';
+const MAX_BOOKING_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 const ACTIVE_BOOKING_QUERY = { bookingStatus: { $ne: 'cancelled' } };
 
 const getIndiaDateParts = (date) => {
@@ -126,8 +132,11 @@ exports.createBooking = async (req, res) => {
     if (end - start < 30 * 60 * 1000) {
       return res.status(400).json({ message: 'Bookings must be at least 30 minutes long' });
     }
-    if (start - now > 90 * 24 * 60 * 60 * 1000) {
-      return res.status(400).json({ message: 'Bookings can be made up to 90 days in advance' });
+    if (end - start > MAX_BOOKING_DURATION_MS) {
+      return res.status(400).json({ message: 'Bookings can be up to 7 days long' });
+    }
+    if (start - now > MAX_BOOKING_DURATION_MS) {
+      return res.status(400).json({ message: 'Bookings can be made up to 7 days in advance' });
     }
 
     const existingSpace = await Space.findById(spaceId);
@@ -207,7 +216,7 @@ exports.createBooking = async (req, res) => {
 
     const populated = redactUnverifiedPayment(await Booking.findById(booking._id)
       .populate('driverId', 'name email')
-      .populate('spaceId', 'address location')
+      .populate('spaceId', 'title address location')
       .populate('hostId', 'name email'));
 
     const io = socketUtil.getIO();
@@ -219,6 +228,19 @@ exports.createBooking = async (req, res) => {
         console.error('Socket emit error', err.message);
       }
     }
+
+    sendBookingConfirmationEmail(populated)
+      .then((result) => {
+        if (result?.sent) {
+          return Booking.updateOne(
+            { _id: booking._id, confirmationEmailSentAt: null },
+            { $set: { confirmationEmailSentAt: new Date() } }
+          );
+        }
+      })
+      .catch((mailError) => {
+        console.error('Booking confirmation email error:', mailError.message);
+      });
 
     res.status(201).json(populated);
   } catch (error) {
@@ -292,7 +314,29 @@ exports.deleteBooking = async (req, res) => {
     booking.bookingStatus = 'cancelled';
     booking.cancelledAt = new Date();
     await booking.save();
-    
+
+    if (!booking.cancellationEmailSentAt) {
+      Promise.resolve(
+        Booking.findById(booking._id)
+          .populate('driverId', 'name email')
+          .populate('spaceId', 'title address')
+      )
+        .then((populatedBooking) => {
+          if (!populatedBooking) return null;
+          return sendBookingCancellationEmail(populatedBooking).then((result) => {
+            if (result?.sent) {
+              return Booking.updateOne(
+                { _id: booking._id, cancellationEmailSentAt: null },
+                { $set: { cancellationEmailSentAt: new Date() } }
+              );
+            }
+          });
+        })
+        .catch((mailError) => {
+          console.error('Booking cancellation email error:', mailError.message);
+        });
+    }
+
     // Emit socket event for real-time updates
     const io = socketUtil.getIO();
     if (io) {
@@ -330,5 +374,107 @@ exports.getHostSummary = async (req, res) => {
   } catch (error) {
     console.error('Get host summary error', error.message);
     res.status(500).json({ message: 'Unable to fetch summary' });
+  }
+};
+
+exports.verifyBookingPayment = async (req, res) => {
+  try {
+    const bookingId = req.params.id || req.body?.bookingId;
+    if (!mongoose.isValidObjectId(bookingId)) {
+      return res.status(400).json({ message: 'Invalid booking ID' });
+    }
+
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+    if (
+      typeof razorpay_order_id !== 'string' || !razorpay_order_id.trim() ||
+      typeof razorpay_payment_id !== 'string' || !razorpay_payment_id.trim() ||
+      typeof razorpay_signature !== 'string' || !razorpay_signature.trim()
+    ) {
+      return res.status(400).json({ message: 'razorpay_order_id, razorpay_payment_id, and razorpay_signature are required' });
+    }
+
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    if (!secret || !String(secret).trim()) {
+      return res.status(503).json({ message: 'Payment verification is not configured on the server' });
+    }
+
+    const expectedSignature = crypto
+      .createHmac('sha256', secret.trim())
+      .update(`${razorpay_order_id.trim()}|${razorpay_payment_id.trim()}`)
+      .digest('hex');
+
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
+    const providedBuffer = Buffer.from(razorpay_signature.trim(), 'utf8');
+    const signatureValid =
+      expectedBuffer.length === providedBuffer.length &&
+      crypto.timingSafeEqual(expectedBuffer, providedBuffer);
+
+    if (!signatureValid) {
+      return res.status(400).json({ message: 'Payment verification failed: invalid signature' });
+    }
+
+    const booking = await Booking.findById(bookingId);
+    if (!booking) {
+      return res.status(404).json({ message: 'Booking not found' });
+    }
+    if (booking.driverId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized to verify payment for this booking' });
+    }
+    if (booking.bookingStatus === 'cancelled') {
+      return res.status(409).json({ message: 'Cannot verify payment for a cancelled booking' });
+    }
+
+    if (booking.paymentVerifiedAt && booking.paymentStatus === 'Paid') {
+      const existingPopulated = redactUnverifiedPayment(
+        await Booking.findById(booking._id)
+          .populate('driverId', 'name email')
+          .populate('spaceId', 'title address location')
+          .populate('hostId', 'name email')
+      );
+      return res.json({ message: 'Payment already verified', booking: existingPopulated });
+    }
+
+    booking.paymentStatus = 'Paid';
+    booking.razorpayOrderId = razorpay_order_id.trim();
+    booking.razorpayPaymentId = razorpay_payment_id.trim();
+    booking.paymentVerifiedAt = new Date();
+    await booking.save();
+
+    const populated = redactUnverifiedPayment(
+      await Booking.findById(booking._id)
+        .populate('driverId', 'name email')
+        .populate('spaceId', 'title address location')
+        .populate('hostId', 'name email')
+    );
+
+    const io = socketUtil.getIO();
+    if (io) {
+      try {
+        io.to(String(booking.hostId)).emit('booking:paid', populated);
+        io.to(String(booking.driverId)).emit('booking:paid', populated);
+      } catch (err) {
+        console.error('Socket emit error', err.message);
+      }
+    }
+
+    if (!booking.paymentReceiptEmailSentAt) {
+      sendPaymentReceiptEmail(populated)
+        .then((result) => {
+          if (result?.sent) {
+            return Booking.updateOne(
+              { _id: booking._id, paymentReceiptEmailSentAt: null },
+              { $set: { paymentReceiptEmailSentAt: new Date() } }
+            );
+          }
+        })
+        .catch((mailError) => {
+          console.error('Payment receipt email error:', mailError.message);
+        });
+    }
+
+    return res.json({ message: 'Payment verified successfully', booking: populated });
+  } catch (error) {
+    console.error('Verify booking payment error', error.message);
+    return res.status(500).json({ message: 'Unable to verify payment' });
   }
 };

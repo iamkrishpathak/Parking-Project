@@ -66,6 +66,7 @@ const userSchema = new mongoose.Schema(
     emailVerificationToken: { type: String, select: false, index: true },
     emailVerificationExpires: { type: Date, select: false },
     emailVerificationRequestedAt: { type: Date, select: false },
+    welcomeEmailSentAt: { type: Date, default: null, select: false },
     kycStatus: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],

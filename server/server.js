@@ -13,6 +13,7 @@ const authRoutes = require('./src/routes/authRoutes');
 const spaceRoutes = require('./src/routes/spaceRoutes');
 const bookingRoutes = require('./src/routes/bookingRoutes');
 const adminRoutes = require('./src/routes/adminRoutes');
+const contactRoutes = require('./src/routes/contactRoutes');
 const jwt = require('jsonwebtoken');
 const User = require('./src/models/User');
 const getJwtSecret = require('./src/utils/jwtSecret');
@@ -63,6 +64,7 @@ app.use(cors(corsOptions));
 const http = require('http');
 const { Server } = require('socket.io');
 const socketUtil = require('./src/utils/socket');
+const { startBookingReminderScheduler } = require('./src/services/reminderService');
 
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -81,6 +83,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/spaces', spaceRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/contact', contactRoutes);
 
 // Keep upload errors client-readable without exposing internal paths or stack traces.
 app.use((error, _req, res, _next) => {
@@ -128,6 +131,8 @@ const startServer = async () => {
 
   // Create admin user if not exists
   await createAdminUser();
+
+  startBookingReminderScheduler();
 
   const server = http.createServer(app);
 

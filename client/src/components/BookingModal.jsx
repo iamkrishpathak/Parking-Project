@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+const MAX_BOOKING_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+
 const BookingModal = ({ space, onClose, onConfirm, isSubmitting }) => {
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -16,6 +18,27 @@ const BookingModal = ({ space, onClose, onConfirm, isSubmitting }) => {
     const day = String(now.getDate()).padStart(2, '0');
     const hours = String(now.getHours()).padStart(2, '0');
     const minutes = String(now.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  };
+
+  const getMaxStartDateTime = () => {
+    const maxStart = new Date(Date.now() + MAX_BOOKING_DURATION_MS);
+    const year = maxStart.getFullYear();
+    const month = String(maxStart.getMonth() + 1).padStart(2, '0');
+    const day = String(maxStart.getDate()).padStart(2, '0');
+    const hours = String(maxStart.getHours()).padStart(2, '0');
+    const minutes = String(maxStart.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  };
+
+  const getMaxEndDateTime = () => {
+    if (!startTime) return undefined;
+    const maxEnd = new Date(new Date(startTime).getTime() + MAX_BOOKING_DURATION_MS);
+    const year = maxEnd.getFullYear();
+    const month = String(maxEnd.getMonth() + 1).padStart(2, '0');
+    const day = String(maxEnd.getDate()).padStart(2, '0');
+    const hours = String(maxEnd.getHours()).padStart(2, '0');
+    const minutes = String(maxEnd.getMinutes()).padStart(2, '0');
     return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
 
@@ -47,6 +70,10 @@ const BookingModal = ({ space, onClose, onConfirm, isSubmitting }) => {
       alert(`Start time must be at least 1 minute in the future. Minimum time: ${minTime}`);
       return;
     }
+    if (start.getTime() - now.getTime() > MAX_BOOKING_DURATION_MS) {
+      alert('Bookings can be made up to 7 days in advance.');
+      return;
+    }
     
     if (end <= start) {
       alert('End time must be after start time.');
@@ -57,6 +84,10 @@ const BookingModal = ({ space, onClose, onConfirm, isSubmitting }) => {
     const durationHours = (end - start) / (1000 * 60 * 60);
     if (durationHours < 0.5) {
       alert('Minimum booking duration is 30 minutes.');
+      return;
+    }
+    if (end.getTime() - start.getTime() > MAX_BOOKING_DURATION_MS) {
+      alert('Bookings can be up to 7 days long.');
       return;
     }
     
@@ -220,10 +251,16 @@ const BookingModal = ({ space, onClose, onConfirm, isSubmitting }) => {
                 if (endTime && e.target.value && new Date(e.target.value) >= new Date(endTime)) {
                   const newEnd = new Date(e.target.value);
                   newEnd.setHours(newEnd.getHours() + 1);
-                  setEndTime(newEnd.toISOString().slice(0, 16));
+                  const year = newEnd.getFullYear();
+                  const month = String(newEnd.getMonth() + 1).padStart(2, '0');
+                  const day = String(newEnd.getDate()).padStart(2, '0');
+                  const hours = String(newEnd.getHours()).padStart(2, '0');
+                  const minutes = String(newEnd.getMinutes()).padStart(2, '0');
+                  setEndTime(`${year}-${month}-${day}T${hours}:${minutes}`);
                 }
               }}
               min={getCurrentDateTime()}
+              max={getMaxStartDateTime()}
               className="w-full border border-slate-200 rounded-xl px-3 py-2"
               required
             />
@@ -235,10 +272,12 @@ const BookingModal = ({ space, onClose, onConfirm, isSubmitting }) => {
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
               min={startTime || getCurrentDateTime()}
+              max={getMaxEndDateTime()}
               className="w-full border border-slate-200 rounded-xl px-3 py-2"
               required
             />
           </div>
+          <p className="text-xs text-slate-500">Book up to 7 days ahead. Each booking must be 30 minutes to 7 days long.</p>
           <p className="text-sm text-slate-500">
             Payments run in Razorpay Test Mode — simulated success ensures quick demos.
           </p>

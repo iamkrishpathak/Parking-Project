@@ -48,12 +48,19 @@ const bookingSchema = new mongoose.Schema(
       enum: ['Pending', 'Paid'],
       default: 'Pending',
     },
+    razorpayOrderId: {
+      type: String,
+    },
     razorpayPaymentId: {
       type: String,
     },
     // Only a verified payment callback may set this field. A client request
     // or generated placeholder ID is never evidence that money was collected.
     paymentVerifiedAt: { type: Date, default: null },
+    confirmationEmailSentAt: { type: Date, default: null },
+    paymentReceiptEmailSentAt: { type: Date, default: null },
+    cancellationEmailSentAt: { type: Date, default: null },
+    reminderEmailSentAt: { type: Date, default: null },
   },
   {
     timestamps: true,
@@ -63,6 +70,7 @@ const bookingSchema = new mongoose.Schema(
 bookingSchema.index({ spaceId: 1, startTime: 1, endTime: 1, bookingStatus: 1 });
 bookingSchema.index({ driverId: 1, startTime: -1 });
 bookingSchema.index({ hostId: 1, startTime: -1 });
+bookingSchema.index({ bookingStatus: 1, reminderEmailSentAt: 1, startTime: 1 });
 
 module.exports = mongoose.model('Booking', bookingSchema);
 

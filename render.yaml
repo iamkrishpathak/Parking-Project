@@ -17,9 +17,11 @@ services:
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: CLIENT_URL
-        sync: false
+        value: https://parkbandhu.vercel.app
+      - key: FRONTEND_URL
+        value: https://parkbandhu.vercel.app
       - key: CORS_ORIGIN
-        sync: false
+        value: https://parkbandhu.vercel.app
       - key: PUBLIC_API_URL
         sync: false
       - key: EMAIL_HOST
@@ -31,6 +33,10 @@ services:
       - key: EMAIL_PASSWORD
         sync: false
       - key: EMAIL_FROM
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
         sync: false
       - key: ADMIN_EMAIL
         sync: false

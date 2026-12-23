@@ -4,6 +4,11 @@ const SpaceFile = require('../models/SpaceVerificationFile');
 const { isHostKycApproved, reviewReasonError, getEvidenceRequirements } = require('../utils/spaceVerification');
 const { getPrivateFileStream } = require('../utils/privateFileStorage');
 const { toPublicSpace } = require('./spaceController').helpers;
+const {
+  sendKYCApprovedEmail,
+  sendKYCRejectedEmail,
+  sendSpaceReviewNotificationEmail,
+} = require('../services/emailService');
 
 const getFilesForSpace = async (spaceId) => {
   const files = await SpaceFile.find({ spaceId }).select('_id purpose originalName mimeType size createdAt');
@@ -66,6 +71,17 @@ exports.verifyUserKYC = async (req, res) => {
       { new: true, runValidators: true }
     ).select('-password -googleId -passwordResetToken -passwordResetExpires -passwordResetRequestedAt -kycDocuments -__v');
     if (!user) return res.status(404).json({ message: 'Host account not found' });
+
+    if (status === 'approved') {
+      sendKYCApprovedEmail(user.email, user.name).catch((mailError) => {
+        console.error('Failed to send KYC approved email:', mailError.message);
+      });
+    } else if (status === 'rejected') {
+      sendKYCRejectedEmail(user.email, user.name, String(reason).trim()).catch((mailError) => {
+        console.error('Failed to send KYC rejected email:', mailError.message);
+      });
+    }
+
     return res.status(200).json({ message: `Host KYC ${status} successfully`, user });
   } catch (error) {
     console.error('Error verifying user KYC:', error.message);
@@ -145,6 +161,18 @@ exports.reviewParkingSpace = async (req, res) => {
       reviewerId: req.user._id,
     });
     await space.save();
+
+    if (['approved', 'rejected', 'action_required'].includes(normalizedDecision) && space.hostId?.email) {
+      sendSpaceReviewNotificationEmail({
+        host: space.hostId,
+        space,
+        status: normalizedDecision,
+        reason,
+      }).catch((mailError) => {
+        console.error('Failed to send space review email:', mailError.message);
+      });
+    }
+
     const reviewHistoryBySpace = await getReviewHistoryBySpace([space]);
     return res.json({
       message: `Parking space ${normalizedDecision === 'action_required' ? 'returned for changes' : normalizedDecision}`,

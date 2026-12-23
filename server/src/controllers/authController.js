@@ -13,7 +13,9 @@ const {
   sendDocumentRequestEmail,
   sendPasswordResetEmail,
   sendEmailVerification,
-} = require('../utils/emailService');
+  sendWelcomeEmail,
+  sendHostApplicationEmail,
+} = require('../services/emailService');
 
 const googleAuthClient = new OAuth2Client();
 
@@ -139,6 +141,15 @@ exports.register = async (req, res) => {
       verificationEmailSent = false;
       console.error('Could not send account verification email:', mailError.message);
     }
+    sendWelcomeEmail(user)
+      .then((result) => {
+        if (result?.sent) {
+          return User.updateOne({ _id: user._id, welcomeEmailSentAt: null }, { $set: { welcomeEmailSentAt: new Date() } });
+        }
+      })
+      .catch((mailError) => {
+        console.error('Welcome email dispatch error:', mailError.message);
+      });
     const token = signToken(user._id);
 
     res.status(201).json({ token, user: sanitizeUser(user), verificationEmailSent });
@@ -280,10 +291,11 @@ exports.googleLogin = async (req, res) => {
     }
 
     const email = profile.email.trim().toLowerCase();
-    let user = await User.findOne({ googleId: profile.sub });
+    let user = await User.findOne({ googleId: profile.sub }).select('+welcomeEmailSentAt');
+    let isNewGoogleUser = false;
 
     if (!user) {
-      user = await User.findOne({ email }).select('+googleId');
+      user = await User.findOne({ email }).select('+googleId +welcomeEmailSentAt');
 
       if (user) {
         if (user.googleId && user.googleId !== profile.sub) {
@@ -304,6 +316,7 @@ exports.googleLogin = async (req, res) => {
           isVerified: true,
           role: requestedRole,
         });
+        isNewGoogleUser = true;
       }
     }
 
@@ -322,6 +335,18 @@ exports.googleLogin = async (req, res) => {
     user.emailVerificationExpires = undefined;
     user.emailVerificationRequestedAt = undefined;
     await user.save();
+
+    if (isNewGoogleUser && !user.welcomeEmailSentAt) {
+      sendWelcomeEmail(user)
+        .then((result) => {
+          if (result?.sent) {
+            return User.updateOne({ _id: user._id, welcomeEmailSentAt: null }, { $set: { welcomeEmailSentAt: new Date() } });
+          }
+        })
+        .catch((mailError) => {
+          console.error('Google welcome email dispatch error:', mailError.message);
+        });
+    }
 
     return res.json({ token: signToken(user._id), user: sanitizeUser(user) });
   } catch (error) {
@@ -514,13 +539,18 @@ exports.uploadKYC = async (req, res) => {
       })
     )));
 
-    // Send email notification to admin
-    try {
-      await sendKYCSubmittedNotificationToAdmin(updatedUser.name, updatedUser.email, updatedUser.role);
-    } catch (emailError) {
+    // Send email notification to admin and confirmation to host (non-blocking)
+    sendKYCSubmittedNotificationToAdmin(updatedUser.name, updatedUser.email, updatedUser.role).catch((emailError) => {
       console.error('Failed to send admin notification:', emailError.message);
-      // Don't fail the upload if email fails
-    }
+    });
+    sendHostApplicationEmail({
+      email: updatedUser.email,
+      name: updatedUser.name,
+      submissionType: 'Host KYC Application',
+      details: 'Identity proof and address proof submitted',
+    }).catch((emailError) => {
+      console.error('Failed to send host application email:', emailError.message);
+    });
 
     res.status(200).json({ 
       success: true,
@@ -576,20 +606,19 @@ exports.updateKYCStatus = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Send appropriate email based on status
-    try {
-      if (status === 'approved') {
-        await sendKYCApprovedEmail(updatedUser.email, updatedUser.name);
-      } else if (status === 'rejected') {
-        await sendKYCRejectedEmail(
-          updatedUser.email, 
-          updatedUser.name, 
-          rejectionReason || 'Your KYC documents did not meet our requirements.'
-        );
-      }
-    } catch (emailError) {
-      console.error('Failed to send status email:', emailError.message);
-      // Continue even if email fails
+    // Send appropriate email based on status (non-blocking so SMTP latency/timeouts never stall the response)
+    if (status === 'approved') {
+      sendKYCApprovedEmail(updatedUser.email, updatedUser.name).catch((emailError) => {
+        console.error('Failed to send status email:', emailError.message);
+      });
+    } else if (status === 'rejected') {
+      sendKYCRejectedEmail(
+        updatedUser.email,
+        updatedUser.name,
+        rejectionReason || 'Your KYC documents did not meet our requirements.'
+      ).catch((emailError) => {
+        console.error('Failed to send status email:', emailError.message);
+      });
     }
 
     res.status(200).json({
@@ -615,11 +644,14 @@ exports.requestKycDocuments = async (req, res) => {
     user.isVerified = false;
     user.verificationNotes = message.trim().slice(0, 2000);
     await user.save();
-    try {
-      await sendDocumentRequestEmail(user.email, user.name, documents.map((item) => item.trim()), user.verificationNotes);
-    } catch (emailError) {
+    sendDocumentRequestEmail(
+      user.email,
+      user.name,
+      documents.map((item) => item.trim()),
+      user.verificationNotes
+    ).catch((emailError) => {
       console.error('Failed to send host KYC document request:', emailError.message);
-    }
+    });
     return res.json({ message: 'Additional host verification information requested' });
   } catch (error) {
     console.error('Host KYC document request error:', error.message);

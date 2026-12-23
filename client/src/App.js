@@ -17,11 +17,13 @@ import HostProfile from './pages/HostProfile';
 import HostKYC from './pages/HostKYC';
 import AdminDashboard from './pages/AdminDashboard';
 import ParkingSearchResults from './pages/ParkingSearchResults';
+import Contact from './pages/Contact';
 import NotFound from './pages/NotFound';
 
 const pageMetadata = {
   '/': ['ParkBandhu | Find verified parking near you', 'Search verified parking spaces by destination and time with ParkBandhu.'],
   '/parking-search': ['Parking search | ParkBandhu', 'Nearby verified parking results from ParkBandhu.'],
+  '/contact': ['Contact ParkBandhu', 'Send the ParkBandhu team a message about your account, booking, or parking space.'],
   '/login': ['Log in | ParkBandhu', 'Sign in to manage bookings or parking listings on ParkBandhu.'],
   '/register': ['Create an account | ParkBandhu', 'Create a driver or host account with ParkBandhu.'],
   '/forgot-password': ['Reset your password | ParkBandhu', 'Request a secure password reset link for your ParkBandhu account.'],
@@ -76,6 +78,7 @@ const App = () => (
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/parking-search" element={<ParkingSearchResults />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/driver" element={<DriverDashboard />} />
         <Route element={<ProtectedRoute roles={['driver']} />}>
           <Route path="/driver/profile" element={<DriverProfile />} />
