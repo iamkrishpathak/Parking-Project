@@ -371,7 +371,6 @@ const HostDashboard = () => {
       <main className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-white via-blue-50 to-white px-4 py-12 sm:px-6 lg:py-16">
         <div className="mx-auto max-w-6xl space-y-7">
           <section className="relative isolate overflow-hidden rounded-[2rem] border border-blue-100 bg-gradient-to-br from-white via-sky-50 to-cyan-50 p-6 shadow-sm sm:p-10">
-            <div aria-hidden="true" className="absolute -right-12 -top-20 -z-10 h-64 w-64 rounded-full bg-sky-200/40 blur-3xl" />
             <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/90 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[.16em] text-sky-700 shadow-sm">
@@ -450,7 +449,6 @@ const HostDashboard = () => {
     <main className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-white via-blue-50 to-white px-4 py-8 sm:px-6 lg:py-12">
     <div className="mx-auto max-w-6xl space-y-8">
       <section className="relative isolate overflow-hidden rounded-[2rem] border border-blue-100 bg-gradient-to-br from-white via-sky-50 to-cyan-50 p-6 shadow-sm sm:p-8">
-        <div aria-hidden="true" className="absolute -right-10 -top-16 -z-10 h-52 w-52 rounded-full bg-sky-200/40 blur-3xl" />
         <p className="text-xs font-extrabold uppercase tracking-[.2em] text-sky-700">Host dashboard</p>
         <h1 className="mt-2 text-3xl font-black tracking-tight text-park-navy sm:text-4xl">Manage your parking space</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">Create a listing, keep availability current, and follow the bookings made by drivers.</p>

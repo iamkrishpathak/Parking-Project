@@ -198,8 +198,6 @@ const DriverProfile = () => {
     <main className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-white via-blue-50 to-white px-4 py-8 sm:px-6 lg:py-12">
       <div className="mx-auto max-w-6xl">
         <section className="relative isolate mb-7 overflow-hidden rounded-[2rem] border border-blue-100 bg-gradient-to-br from-white via-sky-50 to-cyan-50 p-6 shadow-sm sm:p-9">
-          <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full bg-sky-200/40 blur-3xl" />
-          <div aria-hidden="true" className="absolute -bottom-28 left-1/3 h-48 w-72 rounded-full bg-cyan-100/70 blur-3xl" />
           <div className="relative flex flex-col gap-7 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/90 px-3 py-1.5 text-xs font-bold uppercase tracking-[.16em] text-sky-700 shadow-sm">
@@ -528,7 +526,6 @@ const DriverProfile = () => {
 
           {/* Ratings Section */}
           <section className="relative isolate overflow-hidden rounded-[2rem] border border-blue-100 bg-gradient-to-br from-white via-sky-50 to-cyan-50 p-6 shadow-sm sm:p-8">
-            <div aria-hidden="true" className="absolute -right-12 -top-14 -z-10 h-44 w-44 rounded-full bg-sky-200/40 blur-3xl" />
             <div className="mb-7">
               <p className="text-xs font-extrabold uppercase tracking-[.18em] text-sky-600">Driver feedback</p>
               <h2 className="mt-1 text-2xl font-black tracking-tight text-park-navy">Ratings & reviews</h2>

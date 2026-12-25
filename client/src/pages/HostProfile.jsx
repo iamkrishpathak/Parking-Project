@@ -108,7 +108,6 @@ const HostProfile = () => {
     <main className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-white via-blue-50 to-white px-4 py-8 sm:px-6 lg:py-12">
       <div className="mx-auto max-w-6xl">
         <section className="relative isolate mb-7 overflow-hidden rounded-[2rem] border border-blue-100 bg-gradient-to-br from-white via-sky-50 to-cyan-50 p-6 shadow-sm sm:p-9">
-          <div aria-hidden="true" className="absolute -right-12 -top-20 -z-10 h-56 w-56 rounded-full bg-sky-200/40 blur-3xl" />
           <div className="relative flex flex-col gap-7 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/90 px-3 py-1.5 text-xs font-bold uppercase tracking-[.16em] text-sky-700 shadow-sm">

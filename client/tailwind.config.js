@@ -18,8 +18,8 @@ module.exports = {
           foreground: '#9ca3af',
         },
         primary: {
-          DEFAULT: '#38bdf8',
-          foreground: '#03111a',
+          DEFAULT: '#0066cc',
+          foreground: '#ffffff',
         },
         secondary: {
           DEFAULT: '#1f2937',
@@ -30,15 +30,35 @@ module.exports = {
           foreground: '#fee2e2',
         },
         accent: {
-          DEFAULT: '#38bdf8',
-          foreground: '#03111a',
+          DEFAULT: '#0066cc',
+          foreground: '#ffffff',
         },
-        ring: '#38bdf8',
+        ring: '#0071e3',
         park: {
-          navy: '#050505',
-          blue: '#38bdf8',
-          mint: '#38bdf8',
-          sky: '#38bdf8',
+          navy: '#1d1d1f',
+          blue: '#0066cc',
+          mint: '#0066cc',
+          sky: '#2997ff',
+        },
+        blue: {
+          50: '#f5f5f7', 100: '#e8e8ed', 200: '#d2d2d7', 300: '#b0b0b5',
+          400: '#2997ff', 500: '#0071e3', 600: '#0066cc', 700: '#0055aa',
+          800: '#00458a', 900: '#00366b', 950: '#00244a',
+        },
+        sky: {
+          50: '#f5f5f7', 100: '#e8e8ed', 200: '#d2d2d7', 300: '#b0b0b5',
+          400: '#2997ff', 500: '#0071e3', 600: '#0066cc', 700: '#0066cc',
+          800: '#004a99', 900: '#00366b', 950: '#00244a',
+        },
+        indigo: {
+          50: '#f5f5f7', 100: '#e8e8ed', 200: '#d2d2d7', 300: '#b0b0b5',
+          400: '#2997ff', 500: '#0071e3', 600: '#0066cc', 700: '#0055aa',
+          800: '#00458a', 900: '#00366b', 950: '#00244a',
+        },
+        slate: {
+          50: '#f5f5f7', 100: '#ececf0', 200: '#d2d2d7', 300: '#b0b0b5',
+          400: '#7a7a7e', 500: '#626267', 600: '#515154', 700: '#333336',
+          800: '#242426', 900: '#1d1d1f', 950: '#101012',
         },
         'dark-bg': '#050505',
         'dark-card': '#0d0d0d',
@@ -56,7 +76,7 @@ module.exports = {
         xs: '2px',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Segoe UI', 'sans-serif'],
       },
     },
   },
